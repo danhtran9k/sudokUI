@@ -13,6 +13,7 @@ import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 import { RELAX_TIMING } from '../config/relax';
 import { bivaluePairs } from '../state/bivalue';
+import { boxCandidateHighlights } from '../state/boxCandidates';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
 import { walkFrames, drawnLinks } from '../engine/hintFrames';
 import { tilesIn, pointsOf, SIZES } from '../content/hintGeometry';
@@ -382,7 +383,7 @@ function HintMark({ x, y, kind, inside, part }: { x: number; y: number; kind: st
  * the box is measured on the drawn glyph (exact in every font, and again
  * once the web fonts have loaded), and the digit is given a little room
  */
-function CentreLine({ x, y, fontSize, fontWeight, ds, hlDigit, frame }: { x: number; y: number; fontSize: number; fontWeight?: number; ds: number[]; hlDigit: number; frame: boolean }) {
+function CentreLine({ x, y, fontSize, fontWeight, ds, hlDigit, frame, boxMask = 0 }: { boxMask?: number; x: number; y: number; fontSize: number; fontWeight?: number; ds: number[]; hlDigit: number; frame: boolean }) {
   const ref = useRef<SVGTextElement>(null);
   const font = useSettings((s) => s.font);
   const k = frame ? ds.indexOf(hlDigit) : -1;
@@ -425,7 +426,7 @@ function CentreLine({ x, y, fontSize, fontWeight, ds, hlDigit, frame }: { x: num
       )}
       <text ref={ref} x={x} y={y} textAnchor="middle" fontSize={fontSize} fontWeight={fontWeight} fill="var(--cand)">
         {ds.map((d, i) =>
-          d === hlDigit ? (
+          (d === hlDigit || (boxMask & bit(d)) !== 0) ? (
             <tspan key={d} fill="var(--accent)" fontWeight={700} dx={k >= 0 && i > 0 ? room : undefined}>
               {d}
             </tspan>
@@ -450,7 +451,8 @@ function renderMarks(
   /** the cell is ringed as a bivalue cell: its two digits a touch heavier */
   pair = false,
   /** the hint marks the cell in its full view: its digits stay on the 3×3 grid through every frame of the walk */
-  promote = false
+  promote = false,
+  boxMask = 0
 ): React.ReactNode {
   const cornerDs = digitsOf(cell.corner);
   const centerDs = digitsOf(cell.center);
@@ -459,6 +461,7 @@ function renderMarks(
   // same-digit highlight (hint circles win): the held/selected digit lights
   // up wherever the player has pencilled it
   const hl = (d: number) => d === hlDigit && !marks?.has(d);
+  const lit = (d: number) => !marks?.has(d) && (hl(d) || (boxMask & bit(d)) !== 0);
 
   const gridText = (d: number, bold: boolean) => (
     <React.Fragment key={`g${d}`}>
@@ -479,8 +482,8 @@ function renderMarks(
         y={y + candY(d)}
         textAnchor="middle"
         fontSize={GRID_SIZE}
-        fontWeight={marks?.has(d) ? 700 : hl(d) ? 700 : bold || pair ? 600 : 400}
-        fill={marks?.has(d) ? hintTextFill(marks.get(d)!) : hl(d) ? 'var(--accent)' : 'var(--cand)'}
+        fontWeight={marks?.has(d) ? 700 : lit(d) ? 700 : bold || pair ? 600 : 400}
+        fill={marks?.has(d) ? hintTextFill(marks.get(d)!) : lit(d) ? 'var(--accent)' : 'var(--cand)'}
       >
         {d}
       </text>
@@ -498,7 +501,7 @@ function renderMarks(
   const lineHl = hlDigit && !marks?.has(hlDigit) ? hlDigit : 0;
   const centerLine =
     centerDs.length > 0 && centerDs.length <= 4 ? (
-      <CentreLine key="cl" x={x + SIZE / 2} y={y + LINE_Y} fontSize={LINE_SIZE} fontWeight={pair ? 600 : undefined} ds={centerDs} hlDigit={lineHl} frame={frame} />
+      <CentreLine key="cl" x={x + SIZE / 2} y={y + LINE_Y} fontSize={LINE_SIZE} fontWeight={pair ? 600 : undefined} ds={centerDs} hlDigit={lineHl} frame={frame} boxMask={boxMask} />
     ) : null;
 
   if (cornerDs.length && centerDs.length) {
@@ -523,15 +526,15 @@ function renderMarks(
               y={y + PERIMETER[k][1]}
               textAnchor="middle"
               fontSize={EDGE_SIZE}
-              fontWeight={hl(d) ? 700 : 600}
-              fill={hl(d) ? 'var(--accent)' : 'var(--cand)'}
+              fontWeight={lit(d) ? 700 : 600}
+              fill={lit(d) ? 'var(--accent)' : 'var(--cand)'}
             >
               {d}
             </text>
           </React.Fragment>
         ))}
         {centerLine ?? (
-          <CentreLine key="cl2" x={x + SIZE / 2} y={y + LONG_LINE_Y} fontSize={longLineSize(centerDs.length)} ds={centerDs} hlDigit={lineHl} frame={frame} />
+          <CentreLine key="cl2" x={x + SIZE / 2} y={y + LONG_LINE_Y} fontSize={longLineSize(centerDs.length)} ds={centerDs} hlDigit={lineHl} frame={frame} boxMask={boxMask} />
         )}
       </>
     );
@@ -598,6 +601,8 @@ export function Grid() {
     showPoodle,
     frameHighlights,
     highlightBivalue,
+    highlightBoxCandidates,
+    boxCandidateCount,
     digitTints,
     tintStrength,
     setTracker,
@@ -656,6 +661,13 @@ export function Grid() {
         ? bivaluePairs(cells, autoCandidates, markContract, canonical ?? undefined)
         : new Map<number, [number, number]>(),
     [highlightBivalue, showHint, cells, autoCandidates, markContract, canonical]
+  );
+
+  const boxHighlights = React.useMemo(
+    () => highlightBoxCandidates && !showHint
+      ? boxCandidateHighlights(cells, autoCandidates, boxCandidateCount, canonical ?? undefined)
+      : new Map<number, number>(),
+    [highlightBoxCandidates, showHint, cells, autoCandidates, boxCandidateCount, canonical]
   );
 
   const selSet = new Set(selection);
@@ -1212,6 +1224,7 @@ export function Grid() {
           const x = M + (i % 9) * SIZE;
           const y = M + Math.floor(i / 9) * SIZE;
           const marks = hintMarks.get(i);
+          const boxMask = boxHighlights.get(i) ?? 0;
           // with auto candidates on, the engine's candidates, and every
           // digit a hint marks besides (a mark with no digit says nothing)
           const candDisplay =
@@ -1289,11 +1302,11 @@ export function Grid() {
                       y={y + candY(d)}
                       textAnchor="middle"
                       fontSize={23}
-                      fontWeight={marks?.has(d) ? 700 : d === hlDigit ? 700 : pairs.has(i) ? 600 : 400}
+                      fontWeight={marks?.has(d) ? 700 : (d === hlDigit || (boxMask & bit(d)) !== 0) ? 700 : pairs.has(i) ? 600 : 400}
                       fill={
                         marks?.has(d)
                           ? hintTextFill(marks.get(d)!)
-                          : d === hlDigit
+                          : (d === hlDigit || (boxMask & bit(d)) !== 0)
                             ? 'var(--accent)'
                             : 'var(--cand)'
                       }
@@ -1303,7 +1316,7 @@ export function Grid() {
                   </React.Fragment>
                 ))
               ) : autoCandidates ? null /* every candidate struck: an empty cell, as the status says; the player's own marks stay hidden */ : (
-                renderMarks(cell, x, y, marks, hlDigit, frameHighlights, pairs.has(i), promoted.has(i))
+                renderMarks(cell, x, y, marks, hlDigit, frameHighlights, pairs.has(i), promoted.has(i), boxMask)
               )}
               </g>
             </g>

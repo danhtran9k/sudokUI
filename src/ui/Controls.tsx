@@ -121,6 +121,9 @@ export function Controls({
   const mode = useGame((s) => s.mode);
   const tempMode = useGame((s) => s.tempMode);
   const effectiveMode = tempMode ?? mode;
+  const cells = useGame((s) => s.cells);
+  const digitCounts = new Array<number>(10).fill(0);
+  for (const cell of cells) if (cell.value) digitCounts[cell.value]++;
 
   // A number key tapped enters the digit in the current mode. In Digit mode,
   // with cells selected, held for a moment it enters a corner mark instead,
@@ -375,7 +378,7 @@ export function Controls({
         {Array.from({ length: 9 }, (_, k) => k + 1).map((d) => (
           <button
             key={d}
-            className={`num-btn ${effectiveMode === 'color' ? 'color-btn' : ''}${armedDigit === d ? ' armed' : ''}${heldKey === d ? ' held-corner' : ''}`}
+            className={`num-btn ${effectiveMode === 'color' ? 'color-btn' : ''}${effectiveMode !== 'color' && digitCounts[d] >= 9 ? ' complete' : ''}${armedDigit === d ? ' armed' : ''}${heldKey === d ? ' held-corner' : ''}`}
             aria-pressed={armedDigit === d}
             // a Colour key shows no digit: its name is its colour's
             aria-label={effectiveMode === 'color' ? colourName(t, d - 1) : undefined}
