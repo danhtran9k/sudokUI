@@ -1540,6 +1540,10 @@ html .assist-zone .zone-note.gone {
   gap: 8px;
 }
 
+.board-review-options {
+  width: 100%;
+}
+
 .box-candidate-option {
   width: 100%;
   padding: 10px 0;

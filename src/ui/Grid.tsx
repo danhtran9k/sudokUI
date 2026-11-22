@@ -601,6 +601,7 @@ export function Grid() {
     showPoodle,
     frameHighlights,
     highlightBivalue,
+    focusCandidatesOnReview,
     highlightBoxCandidates,
     boxCandidateCount,
     digitTints,
@@ -682,6 +683,7 @@ export function Grid() {
   // placed digit, or the hold/double-click select-all gesture): its pencil
   // occurrences light up too, wherever the player has actually marked them
   const hlDigit = trackDigits && selectedValues.size === 1 ? [...selectedValues][0] : 0;
+  const focusReview = focusCandidatesOnReview && hlDigit !== 0;
   const peerSet = new Set<number>();
   if (highlightPeers && selection.length === 1 && !showHint) {
     const i = selection[0];
@@ -1264,13 +1266,13 @@ export function Grid() {
                           ? 'var(--danger-text)'
                           : cell.given
                             ? 'var(--given)'
-                            : 'var(--entered)'
+                            : focusReview ? 'var(--cand)' : 'var(--entered)'
                     }
                     // an opt-in slight colour per digit, mixed into the theme's
                     // own digit colour so every theme keeps its character; a
                     // browser without color-mix ignores this and keeps `fill`
                     style={
-                      digitTints && !conflict && !valueMarks.has(i)
+                      digitTints && !conflict && !valueMarks.has(i) && !(focusReview && !cell.given)
                         ? {
                             fill: `color-mix(in srgb, var(${
                               cell.given ? '--given' : '--entered'

@@ -188,6 +188,8 @@ interface Settings extends ThemeState {
    *  never of the solution, so it never counts as help; under marks not
    *  declared complete it reads the centre marks alone (src/state/bivalue.ts) */
   highlightBivalue: boolean;
+  /** quiet entered digits while a single digit’s candidates are being reviewed */
+  focusCandidatesOnReview: boolean;
   highlightBoxCandidates: boolean;
   boxCandidateCount: 2 | 3 | 4;
   /** two palette colours are two sets of cells, and a line under the board
@@ -265,6 +267,7 @@ export const useSettings = create<Settings>()(
       showPoodle: false,
       frameHighlights: true,
       highlightBivalue: false,
+      focusCandidatesOnReview: false,
       highlightBoxCandidates: false,
       boxCandidateCount: 2,
       setTracker: false,
