@@ -5301,3 +5301,24 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
   cursor: pointer;
 }
 .relax-option input { width: 18px; height: 18px; accent-color: var(--accent); }
+.relax-description { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+.relax-glow {
+  filter: drop-shadow(0 0 3px #8d9cff) drop-shadow(0 0 7px #59d9ff80);
+  pointer-events: none;
+}
+.relax-fade { animation: relax-fade-out ease-in forwards; }
+.relax-reveal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: relax-number-in ease-out both;
+}
+@keyframes relax-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes relax-number-in {
+  from { opacity: 0; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relax-fade, .relax-reveal { animation: none; }
+  .relax-glow { filter: none; }
+}

@@ -5,6 +5,7 @@
 //   auto          = engine-computed list minus per-cell exclusions (strikes)
 // engineGrid() bridges UI cell state to the engine's Grid for hints/fill/check.
 import { create } from 'zustand';
+import { RELAX_TIMING } from '../config/relax';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import {
   Grid,
@@ -13,6 +14,7 @@ import {
   parseGrid,
   gridToString,
   bit,
+  digitsOf,
   PEERS,
   UNITS,
   cellName
@@ -259,6 +261,7 @@ const freshSession = (): Partial<GameStore> => ({
   selection: [],
   armedDigit: null,
   pendingAssist: null,
+  relaxAnimation: null,
   hint: null,
   hintWith: null,
   hintStage: 'hidden',
@@ -704,6 +707,7 @@ interface GameStore {
   /** an assist the keyboard asked for while the first-assist question is
    *  on: the control panel shows the question and runs it on yes */
   pendingAssist: string | null;
+  relaxAnimation: { cell: number; phase: 'fade' | 'reveal' } | null;
   mode: EntryMode;
   /** hold-modifier override (Shift = corner, Ctrl/Alt = centre, both =
    *  colour); null = use `mode`. Never persisted. */
@@ -896,6 +900,7 @@ interface GameStore {
    *  armed it chooses the armed digit and enters nothing; otherwise input */
   numberKey: (digit: number) => void;
   setRelaxEnabled: (enabled: boolean) => void;
+  runRelaxSingles: (digit?: number) => void;
   erase: () => void;
   wipe: () => void;
   clearNotice: () => void;
@@ -1194,6 +1199,7 @@ export const useGame = create<GameStore>()(
       selection: [],
       armedDigit: null,
       pendingAssist: null,
+      relaxAnimation: null,
       mode: 'digit' as EntryMode,
       tempMode: null,
       activeColor: 0,
@@ -1682,7 +1688,10 @@ export const useGame = create<GameStore>()(
       // letting go of it (the owner's report of 4 November 2026)
       setRelaxEnabled: (enabled) => {
         useSettings.getState().set({ relaxEnabled: enabled });
-        if (!enabled) return;
+        if (!enabled) {
+          set({ relaxAnimation: null });
+          return;
+        }
         const s = get();
         if (!s.info || s.custom || resting(s) || s.won) return;
         if (!s.autoCandidates) {
@@ -1694,11 +1703,92 @@ export const useGame = create<GameStore>()(
             contractPrompt: false, hint: null, hintStage: 'hidden',
             history: [...s.history, snap(s)], future: [] });
         }
+        get().runRelaxSingles();
+      },
+
+      runRelaxSingles: (digit) => {
+        const s = get();
+        const settings = useSettings.getState();
+        if (s.relaxAnimation || s.won || resting(s) || !s.autoCandidates) return;
+        if (settings.relaxEnabled && settings.relaxAutoSingle && !s.custom && s.info && !s.chain) {
+          // One transaction, revealed one cell at a time. Identity checks
+          // cancel pending work after Undo, another edit, pause or a new game.
+          let expectedCells = s.cells;
+          let expectedHistory = s.history;
+          let animation: GameStore['relaxAnimation'] = null;
+          const valid = () => {
+            const current = get();
+            const preferences = useSettings.getState();
+            return current.info === s.info && current.cells === expectedCells &&
+              current.history === expectedHistory && current.relaxAnimation === animation &&
+              !resting(current) && !current.custom && !current.chain &&
+              current.autoCandidates && preferences.relaxEnabled && preferences.relaxAutoSingle;
+          };
+          const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+          void (async () => {
+            let placed = false;
+            try {
+              while (valid()) {
+                const current = get();
+                // Always clear visible naked singles first, for any digit.
+                // The tapped digit only limits the box-hidden-single scan.
+                const grid = engineGrid(current.cells);
+                let cell = grid.cands.findIndex((c, i) => !grid.values[i] && c !== 0 &&
+                  (c & (c - 1)) === 0);
+                let tech: Tech = 'NAKED_SINGLE';
+                // A number press also allows its sole candidate position in
+                // a box. Rows and columns intentionally do not qualify.
+                if (cell < 0 && digit !== undefined) {
+                  for (const box of UNITS.slice(18)) {
+                    if (box.some((i) => grid.values[i] === digit)) continue;
+                    const possible = box.filter((i) => !grid.values[i] && (grid.cands[i] & bit(digit)));
+                    if (possible.length === 1) {
+                      cell = possible[0];
+                      tech = 'HIDDEN_SINGLE';
+                      break;
+                    }
+                  }
+                }
+                if (cell < 0) break;
+                const placedDigit = tech === 'HIDDEN_SINGLE' ? digit! : digitsOf(grid.cands[cell])[0];
+                if (Number(s.info!.solution[cell]) !== placedDigit) break;
+                animation = { cell, phase: 'fade' };
+                set({ relaxAnimation: animation });
+                await delay(RELAX_TIMING.fadeOutMs);
+                if (!valid()) break;
+                const cells = cloneCells(expectedCells);
+                placeDigit(cells, cell, placedDigit);
+                const won = checkWin(cells, s.info!.solution);
+                if (!placed) expectedHistory = [...s.history, snap(s)];
+                expectedCells = cells;
+                animation = { cell, phase: 'reveal' };
+                set({ cells, history: expectedHistory, future: [], relaxAnimation: animation,
+                  assisted: true, hint: null, hintStage: 'hidden', errors: [], won,
+                  ...(won ? winClock(get()) : {}) });
+                placed = true;
+                if (!s.solved) useStats.getState().recordHinted(tech);
+                if (won) recordWin(get());
+                await delay(RELAX_TIMING.fadeInMs);
+                if (won) break;
+              }
+            } finally {
+              if (get().relaxAnimation === animation) set({ relaxAnimation: null });
+            }
+          })();
+        }
       },
 
       numberKey: (digit) => {
         const s = get();
-        if (s.won || s.paused) return;
+        if (s.won || s.paused || s.relaxAnimation) return;
+        const settings = useSettings.getState();
+        if (settings.relaxEnabled && settings.relaxAutoSingle && s.autoCandidates &&
+            !s.custom && s.info && !s.chain && (s.tempMode ?? s.mode) === 'digit') {
+          set({ armedDigit: s.armedDigit === digit ? null : digit });
+          get().runRelaxSingles(digit);
+          return;
+        }
         if (s.armedDigit !== null) {
           set({ armedDigit: s.armedDigit === digit ? null : digit });
           return;

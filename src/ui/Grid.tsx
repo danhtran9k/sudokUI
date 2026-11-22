@@ -11,6 +11,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
+import { RELAX_TIMING } from '../config/relax';
 import { bivaluePairs } from '../state/bivalue';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
 import { walkFrames, drawnLinks } from '../engine/hintFrames';
@@ -585,6 +586,7 @@ export function Grid() {
   const away = useGame((s) => s.away);
   const togglePause = useGame((s) => s.togglePause);
   const armedDigit = useGame((s) => s.armedDigit);
+  const relaxAnimation = useGame((s) => s.relaxAnimation);
   const input = useGame((s) => s.input);
   const chainTap = useGame((s) => s.chainTap);
   const multiSelect = useGame((s) => s.multiSelect);
@@ -1218,6 +1220,15 @@ export function Grid() {
               : 0;
           return (
             <g key={i}>
+              {relaxAnimation?.cell === i && (
+                <rect className="relax-glow" x={x + 4} y={y + 4} width={SIZE - 8} height={SIZE - 8}
+                  rx={9} fill="none" stroke="url(#relax-gradient)" strokeWidth={3} pointerEvents="none" />
+              )}
+              <g key={cell.value ? 'value' : 'candidates'}
+                className={relaxAnimation?.cell === i ? `relax-${relaxAnimation.phase}` : undefined}
+                style={relaxAnimation?.cell === i ? {
+                  animationDuration: `${relaxAnimation.phase === 'fade' ? RELAX_TIMING.fadeOutMs : RELAX_TIMING.fadeInMs}ms`
+                } : undefined}>
               {cell.value > 0 ? (
                 <>
                   {/* a repeated digit is red and underlined: the line says it
@@ -1294,6 +1305,7 @@ export function Grid() {
               ) : autoCandidates ? null /* every candidate struck: an empty cell, as the status says; the player's own marks stay hidden */ : (
                 renderMarks(cell, x, y, marks, hlDigit, frameHighlights, pairs.has(i), promoted.has(i))
               )}
+              </g>
             </g>
           );
         })
@@ -1368,6 +1380,15 @@ export function Grid() {
         aria-label={t('Sudoku board. Arrow keys move between cells, digits enter, Backspace erases.')}
         aria-describedby="board-status"
       >
+        <defs>
+          <linearGradient id="relax-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#59d9ff" />
+            <stop offset="50%" stopColor="#ad85ff" />
+            <stop offset="100%" stopColor="#66f0c0" />
+            <animateTransform attributeName="gradientTransform" type="rotate"
+              from="0 .5 .5" to="360 .5 .5" dur="1.2s" repeatCount="indefinite" />
+          </linearGradient>
+        </defs>
         {/* cell layers */}
         {cells.map((cell, i) => {
           const x = M + (i % 9) * SIZE;

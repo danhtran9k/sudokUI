@@ -203,6 +203,7 @@ interface Settings extends ThemeState {
    *  does (touch screens have no hover) and guards against a stray tap */
   confirmAssist: boolean;
   relaxEnabled: boolean;
+  relaxAutoSingle: boolean;
   /** hints, Steps, Scan, the why-not proofs and the credit of a move may use
    *  the uniqueness family (unique rectangles, BUG+1 and their kin). Off,
    *  they find another way, as many solvers prefer: uniqueness leans on the
@@ -270,6 +271,7 @@ export const useSettings = create<Settings>()(
       scrollOverBoard: false,
       confirmAssist: true,
       relaxEnabled: false,
+      relaxAutoSingle: true,
       useUniqueness: true,
       digitTints: false,
       tintStrength: 50,
