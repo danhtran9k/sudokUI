@@ -895,6 +895,7 @@ interface GameStore {
   /** a number key pressed, on screen or on the keyboard: while a digit is
    *  armed it chooses the armed digit and enters nothing; otherwise input */
   numberKey: (digit: number) => void;
+  setRelaxEnabled: (enabled: boolean) => void;
   erase: () => void;
   wipe: () => void;
   clearNotice: () => void;
@@ -1679,6 +1680,22 @@ export const useGame = create<GameStore>()(
       // armed key would toggle the digit in the cell, a hold would put a
       // corner mark in, and a tap on the cell enters the digit rather than
       // letting go of it (the owner's report of 4 November 2026)
+      setRelaxEnabled: (enabled) => {
+        useSettings.getState().set({ relaxEnabled: enabled });
+        if (!enabled) return;
+        const s = get();
+        if (!s.info || s.custom || resting(s) || s.won) return;
+        if (!s.autoCandidates) {
+          const cells = cloneCells(s.cells);
+          // Relax opts into machine candidates directly, with no assist or
+          // mark-contract question. Keep known candidate-list eliminations.
+          autoOn(cells, s.markContract);
+          set({ cells, autoCandidates: true, assisted: true, pendingAssist: null,
+            contractPrompt: false, hint: null, hintStage: 'hidden',
+            history: [...s.history, snap(s)], future: [] });
+        }
+      },
+
       numberKey: (digit) => {
         const s = get();
         if (s.won || s.paused) return;

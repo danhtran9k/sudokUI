@@ -171,6 +171,7 @@ export function Controls({
   const setMode = useGame((s) => s.setMode);
   const input = useGame((s) => s.input);
   const numberKey = useGame((s) => s.numberKey);
+  const relaxEnabled = useSettings((s) => s.relaxEnabled);
   const erase = useGame((s) => s.erase);
   const undo = useGame((s) => s.undo);
   const redo = useGame((s) => s.redo);
@@ -598,6 +599,19 @@ export function Controls({
           </div>
         </div>
       </div>
+      )}
+
+      {!custom && (
+        <section className="assist-zone relax-zone" aria-label="Relax">
+          <div className="row-caption zone-head">
+            <span className="zone-title">Relax <span className="zone-note">{t('counts as help')}</span></span>
+          </div>
+          <label className="relax-option">
+            <input type="checkbox" checked={relaxEnabled}
+              onChange={(e) => useGame.getState().setRelaxEnabled(e.target.checked)} />
+            Enable
+          </label>
+        </section>
       )}
 
       {pending && !resting && (

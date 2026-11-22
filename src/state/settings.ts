@@ -202,6 +202,7 @@ interface Settings extends ThemeState {
   /** the first assist in a clean game asks first: it says what the button
    *  does (touch screens have no hover) and guards against a stray tap */
   confirmAssist: boolean;
+  relaxEnabled: boolean;
   /** hints, Steps, Scan, the why-not proofs and the credit of a move may use
    *  the uniqueness family (unique rectangles, BUG+1 and their kin). Off,
    *  they find another way, as many solvers prefer: uniqueness leans on the
@@ -268,6 +269,7 @@ export const useSettings = create<Settings>()(
       // tablet; the page scrolls from beside it (the owner's call, 2 November 2026)
       scrollOverBoard: false,
       confirmAssist: true,
+      relaxEnabled: false,
       useUniqueness: true,
       digitTints: false,
       tintStrength: 50,
