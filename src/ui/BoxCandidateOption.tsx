@@ -2,6 +2,7 @@ import React from 'react';
 import { useT } from '../content/i18n';
 import { useGame, useResting } from '../state/gameStore';
 import { useSettings } from '../state/settings';
+import { RELAX_STEP, clampRelaxStep } from '../config/relax';
 
 export function BoxCandidateOption() {
   const t = useT();
@@ -10,6 +11,8 @@ export function BoxCandidateOption() {
   const highlightBoxCandidates = useSettings((s) => s.highlightBoxCandidates);
   const boxCandidateCount = useSettings((s) => s.boxCandidateCount);
   const autoSingle = useSettings((s) => s.relaxEnabled && s.relaxAutoSingle);
+  const relaxStepMs = useSettings((s) => clampRelaxStep(s.relaxStepMs ?? RELAX_STEP.max));
+  const setStep = (ms: number) => useSettings.getState().set({ relaxStepMs: clampRelaxStep(ms) });
 
   return (
     <div className="board-review-options" inert={resting ? '' : undefined}>
@@ -54,6 +57,23 @@ export function BoxCandidateOption() {
             }} />
           {t('Auto single box/cell')}
         </label>
+        <div className="box-candidate-stepper relax-step-stepper">
+          <input type="text" readOnly role="spinbutton" inputMode="none"
+            aria-label={t('Time per auto single (ms)')}
+            aria-valuemin={RELAX_STEP.min} aria-valuemax={RELAX_STEP.max} aria-valuenow={relaxStepMs}
+            value={relaxStepMs}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+              e.preventDefault();
+              setStep(relaxStepMs + (e.key === 'ArrowUp' ? RELAX_STEP.step : -RELAX_STEP.step));
+            }} />
+          <div>
+            <button type="button" aria-label={t('Increase auto single time')} disabled={relaxStepMs >= RELAX_STEP.max}
+              onClick={() => setStep(relaxStepMs + RELAX_STEP.step)}>▴</button>
+            <button type="button" aria-label={t('Decrease auto single time')} disabled={relaxStepMs <= RELAX_STEP.min}
+              onClick={() => setStep(relaxStepMs - RELAX_STEP.step)}>▾</button>
+          </div>
+        </div>
       </div>
     </div>
   );
