@@ -678,7 +678,9 @@ export function Grid() {
     : new Set(selection.map((i) => cells[i].value).filter((v) => v > 0));
   // while a hint draws, the peer and same-digit tints step aside, as the
   // bivalue rings do: the gold same-digit tint would read as a hint's band
-  const trackDigits = !showHint && (highlightSameDigit || armedDigit !== null);
+  // the chain trainer draws its chain through `hint` too, but there the
+  // player is picking candidates, and the digit they track stays lit
+  const trackDigits = (!showHint || chain !== null) && (highlightSameDigit || armedDigit !== null);
   // the digit being tracked (one distinct value selected — a click on a
   // placed digit, or the hold/double-click select-all gesture): its pencil
   // occurrences light up too, wherever the player has actually marked them
