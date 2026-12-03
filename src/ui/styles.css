@@ -1570,6 +1570,8 @@ html .assist-zone .zone-note.gone {
 .box-candidate-stepper {
   display: flex;
   flex-shrink: 0;
+  height: 22px;
+  margin: -2px 0;
   border: 1px solid var(--edge);
   border-radius: 8px;
   overflow: hidden;
@@ -1593,9 +1595,12 @@ html .assist-zone .zone-note.gone {
 }
 
 .box-candidate-stepper button {
-  min-width: 28px;
+  min-width: 24px;
+  min-height: 0;
+  height: 10px;
   padding: 0 6px;
-  line-height: 20px;
+  font-size: 8px;
+  line-height: 10px;
   border: 0;
   border-left: 1px solid var(--edge);
   border-radius: 0;
