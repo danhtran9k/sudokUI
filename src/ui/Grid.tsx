@@ -665,10 +665,10 @@ export function Grid() {
   );
 
   const boxHighlights = React.useMemo(
-    () => highlightBoxCandidates && !showHint
+    () => highlightBoxCandidates && (!showHint || chain !== null)
       ? boxCandidateHighlights(cells, autoCandidates, boxCandidateCount, canonical ?? undefined)
       : new Map<number, number>(),
-    [highlightBoxCandidates, showHint, cells, autoCandidates, boxCandidateCount, canonical]
+    [highlightBoxCandidates, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]
   );
 
   const selSet = new Set(selection);
