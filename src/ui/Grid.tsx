@@ -11,7 +11,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
-import { RELAX_TIMING } from '../config/relax';
 import { bivaluePairs } from '../state/bivalue';
 import { boxCandidateHighlights } from '../state/boxCandidates';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
@@ -1243,7 +1242,7 @@ export function Grid() {
               <g key={cell.value ? 'value' : 'candidates'}
                 className={relaxAnimation?.cell === i ? `relax-${relaxAnimation.phase}` : undefined}
                 style={relaxAnimation?.cell === i ? {
-                  animationDuration: `${relaxAnimation.phase === 'fade' ? RELAX_TIMING.fadeOutMs : RELAX_TIMING.fadeInMs}ms`
+                  animationDuration: `${relaxAnimation.ms}ms`
                 } : undefined}>
               {cell.value > 0 ? (
                 <>

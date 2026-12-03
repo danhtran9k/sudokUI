@@ -208,6 +208,8 @@ interface Settings extends ThemeState {
   confirmAssist: boolean;
   relaxEnabled: boolean;
   relaxAutoSingle: boolean;
+  /** time per auto-placed cell in ms (fade-out + reveal), see src/config/relax.ts */
+  relaxStepMs: number;
   /** hints, Steps, Scan, the why-not proofs and the credit of a move may use
    *  the uniqueness family (unique rectangles, BUG+1 and their kin). Off,
    *  they find another way, as many solvers prefer: uniqueness leans on the
@@ -279,6 +281,7 @@ export const useSettings = create<Settings>()(
       confirmAssist: true,
       relaxEnabled: false,
       relaxAutoSingle: true,
+      relaxStepMs: 1000,
       useUniqueness: true,
       digitTints: false,
       tintStrength: 50,

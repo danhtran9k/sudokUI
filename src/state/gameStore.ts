@@ -5,7 +5,7 @@
 //   auto          = engine-computed list minus per-cell exclusions (strikes)
 // engineGrid() bridges UI cell state to the engine's Grid for hints/fill/check.
 import { create } from 'zustand';
-import { RELAX_TIMING } from '../config/relax';
+import { relaxPhases } from '../config/relax';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import {
   Grid,
@@ -707,7 +707,7 @@ interface GameStore {
   /** an assist the keyboard asked for while the first-assist question is
    *  on: the control panel shows the question and runs it on yes */
   pendingAssist: string | null;
-  relaxAnimation: { cell: number; phase: 'fade' | 'reveal' } | null;
+  relaxAnimation: { cell: number; phase: 'fade' | 'reveal'; ms: number } | null;
   mode: EntryMode;
   /** hold-modifier override (Shift = corner, Ctrl/Alt = centre, both =
    *  colour); null = use `mode`. Never persisted. */
@@ -1754,23 +1754,25 @@ export const useGame = create<GameStore>()(
                 if (cell < 0) break;
                 const placedDigit = tech === 'HIDDEN_SINGLE' ? digit! : digitsOf(grid.cands[cell])[0];
                 if (Number(s.info!.solution[cell]) !== placedDigit) break;
-                animation = { cell, phase: 'fade' };
+                // read each cell, so a change in Settings applies at once
+                const timing = relaxPhases(useSettings.getState().relaxStepMs);
+                animation = { cell, phase: 'fade', ms: timing.fadeOutMs };
                 set({ relaxAnimation: animation });
-                await delay(RELAX_TIMING.fadeOutMs);
+                await delay(timing.fadeOutMs);
                 if (!valid()) break;
                 const cells = cloneCells(expectedCells);
                 placeDigit(cells, cell, placedDigit);
                 const won = checkWin(cells, s.info!.solution);
                 if (!placed) expectedHistory = [...s.history, snap(s)];
                 expectedCells = cells;
-                animation = { cell, phase: 'reveal' };
+                animation = { cell, phase: 'reveal', ms: timing.fadeInMs };
                 set({ cells, history: expectedHistory, future: [], relaxAnimation: animation,
                   assisted: true, hint: null, hintStage: 'hidden', errors: [], won,
                   ...(won ? winClock(get()) : {}) });
                 placed = true;
                 if (!s.solved) useStats.getState().recordHinted(tech);
                 if (won) recordWin(get());
-                await delay(RELAX_TIMING.fadeInMs);
+                await delay(timing.fadeInMs);
                 if (won) break;
               }
             } finally {
