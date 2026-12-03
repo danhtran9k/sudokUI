@@ -13,6 +13,7 @@ const ui: Dictionary = {
   "Time per auto single (ms)": "Tiempo por único automático (ms)",
   "Increase auto single time": "Aumentar el tiempo del único automático",
   "Decrease auto single time": "Reducir el tiempo del único automático",
+  "Auto count row/col": "Contar fila/columna automáticamente",
   "New": "Nuevo",
   "Practice": "Practicar",
   "Import": "Importar",

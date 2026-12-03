@@ -192,6 +192,10 @@ interface Settings extends ThemeState {
   focusCandidatesOnReview: boolean;
   highlightBoxCandidates: boolean;
   boxCandidateCount: 2 | 3 | 4;
+  /** a tenth row and column beside the board list each row's and column's
+   *  missing digits, green with 2 places left for them, pink with 3
+   *  (src/state/lineCounts.ts) */
+  lineCounts: boolean;
   /** two palette colours are two sets of cells, and a line under the board
    *  counts them, says what each still needs and whether they must hold the
    *  same digits (src/engine/sets.ts, src/ui/SetTracker.tsx). A view of the
@@ -272,6 +276,7 @@ export const useSettings = create<Settings>()(
       focusCandidatesOnReview: false,
       highlightBoxCandidates: false,
       boxCandidateCount: 2,
+      lineCounts: false,
       setTracker: false,
       // blue and orange: keys 6 and 2 in Colour mode
       setColors: [5, 1],

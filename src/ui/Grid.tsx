@@ -13,6 +13,8 @@ import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 import { bivaluePairs } from '../state/bivalue';
 import { boxCandidateHighlights } from '../state/boxCandidates';
+import { lineCounts } from '../state/lineCounts';
+import type { LineCount } from '../state/lineCounts';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
 import { walkFrames, drawnLinks } from '../engine/hintFrames';
 import { tilesIn, pointsOf, SIZES } from '../content/hintGeometry';
@@ -184,6 +186,40 @@ function bandRect(unit: number, within?: number): { x: number; y: number; w: num
  *  mark, whatever the theme; the theme's ink inside a removal's ring, unless
  *  the ring is filled with the colour the candidate carried (an older
  *  colouring) */
+/** the space between the board and its count strips, a separator line in its middle */
+const COUNT_GAP = 28;
+
+/** a missing digit's tint by how many places its line has left for it: green for 2, pink for 3 */
+const countClass = (n: number) => (n === 2 || n === 3 ? `line-count-${n}` : undefined);
+
+function LineCountCell({ x, y, count }: { x: number; y: number; count: LineCount }) {
+  return (
+    <g className="line-count">
+      <rect x={x + 3} y={y + 3} width={SIZE - 6} height={SIZE - 6} rx={8} className="line-count-cell" />
+      {[...count].map(([d, n]) => (
+        <text key={d} x={x + candX(d)} y={y + candY(d)} textAnchor="middle" fontSize={GRID_SIZE}
+          className={countClass(n)} fontWeight={countClass(n) ? 700 : 400}>
+          {d}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+function LineCountStrips({ rows, cols }: { rows: LineCount[]; cols: LineCount[] }) {
+  const edge = M + 9 * SIZE;
+  const sep = edge + COUNT_GAP / 2;
+  const start = edge + COUNT_GAP;
+  return (
+    <g className="line-counts" aria-hidden="true">
+      <line x1={sep} y1={M} x2={sep} y2={edge} className="line-count-sep" />
+      <line x1={M} y1={sep} x2={edge} y2={sep} className="line-count-sep" />
+      {rows.map((count, r) => <LineCountCell key={`r${r}`} x={start} y={M + r * SIZE} count={count} />)}
+      {cols.map((count, c) => <LineCountCell key={`c${c}`} x={M + c * SIZE} y={start} count={count} />)}
+    </g>
+  );
+}
+
 const hintTextFill = (kind: string) =>
   kind === 'elim' || kind === 'node' || kind === 'false' || kind === 'oneOf' || kind === 'member' ? 'var(--hint-in-ring)' : 'var(--hint-on-fill)';
 
@@ -604,6 +640,7 @@ export function Grid() {
     focusCandidatesOnReview,
     highlightBoxCandidates,
     boxCandidateCount,
+    lineCounts: showLineCounts,
     digitTints,
     tintStrength,
     setTracker,
@@ -670,6 +707,14 @@ export function Grid() {
       : new Map<number, number>(),
     [highlightBoxCandidates, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]
   );
+
+  // the tenth row and column: each line's missing digits, by how many
+  // places are left for them (src/state/lineCounts.ts)
+  const counts = React.useMemo(
+    () => (showLineCounts ? lineCounts(cells, autoCandidates, canonical ?? undefined) : null),
+    [showLineCounts, cells, autoCandidates, canonical]
+  );
+  const VB = SIZE * 9 + M * 2 + (counts ? COUNT_GAP + SIZE : 0);
 
   const selSet = new Set(selection);
   // an armed digit (number-first entry) is tracked like a selected one
@@ -745,8 +790,8 @@ export function Grid() {
     const svg = svgRef.current;
     if (!svg) return null;
     const rect = rectOfBoard(svg);
-    const x = ((e.clientX - rect.left) / rect.width) * (SIZE * 9 + M * 2) - M;
-    const y = ((e.clientY - rect.top) / rect.height) * (SIZE * 9 + M * 2) - M;
+    const x = ((e.clientX - rect.left) / rect.width) * VB - M;
+    const y = ((e.clientY - rect.top) / rect.height) * VB - M;
     const c = Math.floor(x / SIZE);
     const r = Math.floor(y / SIZE);
     if (r < 0 || r > 8 || c < 0 || c > 8) return null;
@@ -769,8 +814,8 @@ export function Grid() {
     const svg = svgRef.current;
     if (!svg) return null;
     const rect = rectOfBoard(svg);
-    const x = ((e.clientX - rect.left) / rect.width) * (SIZE * 9 + M * 2) - M;
-    const y = ((e.clientY - rect.top) / rect.height) * (SIZE * 9 + M * 2) - M;
+    const x = ((e.clientX - rect.left) / rect.width) * VB - M;
+    const y = ((e.clientY - rect.top) / rect.height) * VB - M;
     const c = Math.floor(x / SIZE);
     const r = Math.floor(y / SIZE);
     if (r < 0 || r > 8 || c < 0 || c > 8) return null;
@@ -1382,7 +1427,7 @@ export function Grid() {
       <svg
         ref={svgRef}
         className="board"
-        viewBox={`0 0 ${SIZE * 9 + M * 2} ${SIZE * 9 + M * 2}`}
+        viewBox={`0 0 ${VB} ${VB}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -1700,6 +1745,9 @@ export function Grid() {
 
         {/* content (hidden while paused) */}
         {content}
+
+        {/* the tenth row and column: what each line still misses */}
+        {counts && (!paused || won) && <LineCountStrips rows={counts.rows} cols={counts.cols} />}
 
         {/* the bar over a removed candidate's digit (G3): drawn above the
             digit, the one sign every reader knows for "not this" */}

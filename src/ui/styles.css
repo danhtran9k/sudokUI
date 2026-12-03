@@ -5457,3 +5457,26 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
   .relax-fade, .relax-reveal { animation: none; }
   .relax-glow { filter: none; }
 }
+
+/* the tenth row and column (Grid.tsx LineCountStrips): each row's and
+   column's missing digits; a digit with 2 places left is green, with 3 pink */
+.board .line-count-sep {
+  stroke: var(--line-thin, var(--line));
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+.board .line-count-cell {
+  fill: var(--cell-bg);
+  stroke: var(--line-thin, var(--line));
+  stroke-width: 1.5;
+}
+.board .line-count text {
+  fill: var(--cand);
+}
+.board .line-count text.line-count-2 { fill: #4fd67a; }
+.board .line-count text.line-count-3 { fill: #ff6fae; }
+:root[data-theme='light'] .board .line-count text.line-count-2,
+:root[data-theme='rose'] .board .line-count text.line-count-2 { fill: #1f8f44; }
+:root[data-theme='light'] .board .line-count text.line-count-3,
+:root[data-theme='rose'] .board .line-count text.line-count-3 { fill: #d42a78; }

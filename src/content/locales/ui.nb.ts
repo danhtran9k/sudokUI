@@ -13,6 +13,7 @@ const ui: Dictionary = {
   "Time per auto single (ms)": "Tid per auto-singel (ms)",
   "Increase auto single time": "Øk tiden for auto-singel",
   "Decrease auto single time": "Reduser tiden for auto-singel",
+  "Auto count row/col": "Tell rad/kolonne automatisk",
   "New": "Ny",
   "Practice": "Øv",
   "Import": "Importer",

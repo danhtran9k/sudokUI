@@ -10,6 +10,7 @@ export function BoxCandidateOption() {
   const focusCandidatesOnReview = useSettings((s) => s.focusCandidatesOnReview);
   const highlightBoxCandidates = useSettings((s) => s.highlightBoxCandidates);
   const boxCandidateCount = useSettings((s) => s.boxCandidateCount);
+  const lineCounts = useSettings((s) => s.lineCounts);
   const autoSingle = useSettings((s) => s.relaxEnabled && s.relaxAutoSingle);
   const relaxStepMs = useSettings((s) => clampRelaxStep(s.relaxStepMs ?? RELAX_STEP.max));
   const setStep = (ms: number) => useSettings.getState().set({ relaxStepMs: clampRelaxStep(ms) });
@@ -46,6 +47,13 @@ export function BoxCandidateOption() {
           <input type="checkbox" checked={focusCandidatesOnReview}
             onChange={(e) => useSettings.getState().set({ focusCandidatesOnReview: e.target.checked })} />
           {t('Focus candidates while reviewing or building chains')}
+        </label>
+      </div>
+      <div className="box-candidate-option">
+        <label>
+          <input type="checkbox" checked={lineCounts}
+            onChange={(e) => useSettings.getState().set({ lineCounts: e.target.checked })} />
+          {t('Auto count row/col')}
         </label>
       </div>
       <div className="box-candidate-option">
