@@ -4,6 +4,7 @@
 import type { Dictionary } from '../i18n';
 
 const ui: Dictionary = {
+  "Focus candidates while reviewing or building chains": "Fremhev kandidater når du gjennomgår eller bygger kjeder",
   "New": "Ny",
   "Practice": "Øv",
   "Import": "Importer",

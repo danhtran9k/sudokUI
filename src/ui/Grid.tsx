@@ -592,6 +592,7 @@ export function Grid() {
   const relaxAnimation = useGame((s) => s.relaxAnimation);
   const input = useGame((s) => s.input);
   const chainTap = useGame((s) => s.chainTap);
+  const chain = useGame((s) => s.chain);
   const multiSelect = useGame((s) => s.multiSelect);
   const markContract = useGame((s) => s.markContract);
   const {
@@ -683,7 +684,7 @@ export function Grid() {
   // placed digit, or the hold/double-click select-all gesture): its pencil
   // occurrences light up too, wherever the player has actually marked them
   const hlDigit = trackDigits && selectedValues.size === 1 ? [...selectedValues][0] : 0;
-  const focusReview = focusCandidatesOnReview && hlDigit !== 0;
+  const focusReview = focusCandidatesOnReview && (hlDigit !== 0 || chain !== null);
   const peerSet = new Set<number>();
   if (highlightPeers && selection.length === 1 && !showHint) {
     const i = selection[0];

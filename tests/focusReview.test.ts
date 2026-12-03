@@ -4,8 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { useGame } from '../src/state/gameStore';
 import { useSettings } from '../src/state/settings';
 import { Grid } from '../src/ui/Grid';
+import { EMPTY_CHAIN, type Chain } from '../src/engine/chainTrainer';
 
-function render(focus: boolean, selection: number[], armedDigit: number | null = null) {
+function render(focus: boolean, selection: number[], armedDigit: number | null = null, chain: Chain | null = null) {
   const cells = Array.from({ length: 81 }, () => ({
     value: 0, given: false, corner: 0, center: 0, excluded: 0, colors: [] as number[]
   }));
@@ -13,7 +14,7 @@ function render(focus: boolean, selection: number[], armedDigit: number | null =
   cells[1].value = 2;
   cells[2].corner = 2;
   Object.assign(useGame.getInitialState(), {
-    cells, selection, armedDigit, hint: null, chain: null, paused: false, won: false, autoCandidates: false
+    cells, selection, armedDigit, hint: null, chain, paused: false, won: false, autoCandidates: false
   });
   Object.assign(useSettings.getInitialState(), {
     focusCandidatesOnReview: focus, highlightSameDigit: true, digitTints: true, showConflicts: false
@@ -39,5 +40,18 @@ describe('candidate review focus', () => {
 
   it('also focuses candidates for number-first review', () => {
     expect(enteredDigit(render(true, [], 2))).toContain('fill="var(--cand)"');
+  });
+
+  it('focuses candidates from the start of chain building and after adding nodes', () => {
+    for (const chain of [EMPTY_CHAIN, { nodes: [{ cell: 2, digit: 1 }], links: [] } satisfies Chain]) {
+      const digit = enteredDigit(render(true, [], null, chain));
+      expect(digit).toContain('fill="var(--cand)"');
+      expect(digit).not.toContain('color-mix');
+    }
+  });
+
+  it('keeps chain focus opt-in and restores entered colours after leaving the chain', () => {
+    expect(enteredDigit(render(false, [], null, EMPTY_CHAIN))).toContain('fill="var(--entered)"');
+    expect(enteredDigit(render(true, []))).toContain('fill="var(--entered)"');
   });
 });
