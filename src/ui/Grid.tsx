@@ -192,10 +192,15 @@ const COUNT_GAP = 28;
 /** a missing digit's tint by how many places its line has left for it: pink for 1, blue for 2, yellow for 3 */
 const countClass = (n: number) => (n >= 1 && n <= 3 ? `line-count-${n}` : undefined);
 
-function LineCountCell({ x, y, count }: { x: number; y: number; count: LineCount }) {
+function LineCountCell({ x, y, count, hlDigit }: { x: number; y: number; count: LineCount; hlDigit: number }) {
   return (
     <g className="line-count">
       <rect x={x + 3} y={y + 3} width={SIZE - 6} height={SIZE - 6} rx={8} className="line-count-cell" />
+      {/* only a tinted digit (1 to 3 places left) is ringed */}
+      {countClass(count.get(hlDigit) ?? 0) && (
+        <rect x={x + candX(hlDigit) - 11} y={y + candY(hlDigit) - 19} width={22} height={25} rx={5}
+          className="line-count-ring" />
+      )}
       {[...count].map(([d, n]) => (
         <text key={d} x={x + candX(d)} y={y + candY(d)} textAnchor="middle" fontSize={GRID_SIZE}
           className={countClass(n)} fontWeight={countClass(n) ? 700 : 400}>
@@ -206,7 +211,8 @@ function LineCountCell({ x, y, count }: { x: number; y: number; count: LineCount
   );
 }
 
-function LineCountStrips({ rows, cols }: { rows: LineCount[]; cols: LineCount[] }) {
+/** the strips; the digit being tracked (hlDigit) is ringed where it is tinted */
+function LineCountStrips({ rows, cols, hlDigit }: { rows: LineCount[]; cols: LineCount[]; hlDigit: number }) {
   const edge = M + 9 * SIZE;
   const sep = edge + COUNT_GAP / 2;
   const start = edge + COUNT_GAP;
@@ -214,8 +220,8 @@ function LineCountStrips({ rows, cols }: { rows: LineCount[]; cols: LineCount[] 
     <g className="line-counts" aria-hidden="true">
       <line x1={sep} y1={M} x2={sep} y2={edge} className="line-count-sep" />
       <line x1={M} y1={sep} x2={edge} y2={sep} className="line-count-sep" />
-      {rows.map((count, r) => <LineCountCell key={`r${r}`} x={start} y={M + r * SIZE} count={count} />)}
-      {cols.map((count, c) => <LineCountCell key={`c${c}`} x={M + c * SIZE} y={start} count={count} />)}
+      {rows.map((count, r) => <LineCountCell key={`r${r}`} x={start} y={M + r * SIZE} count={count} hlDigit={hlDigit} />)}
+      {cols.map((count, c) => <LineCountCell key={`c${c}`} x={M + c * SIZE} y={start} count={count} hlDigit={hlDigit} />)}
     </g>
   );
 }
@@ -1747,7 +1753,7 @@ export function Grid() {
         {content}
 
         {/* the tenth row and column: what each line still misses */}
-        {counts && (!paused || won) && <LineCountStrips rows={counts.rows} cols={counts.cols} />}
+        {counts && (!paused || won) && <LineCountStrips rows={counts.rows} cols={counts.cols} hlDigit={hlDigit} />}
 
         {/* the bar over a removed candidate's digit (G3): drawn above the
             digit, the one sign every reader knows for "not this" */}
