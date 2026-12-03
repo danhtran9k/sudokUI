@@ -174,8 +174,6 @@ export function Controls({
   const setMode = useGame((s) => s.setMode);
   const input = useGame((s) => s.input);
   const numberKey = useGame((s) => s.numberKey);
-  const relaxEnabled = useSettings((s) => s.relaxEnabled);
-  const relaxAutoSingle = useSettings((s) => s.relaxAutoSingle);
   const erase = useGame((s) => s.erase);
   const undo = useGame((s) => s.undo);
   const redo = useGame((s) => s.redo);
@@ -603,33 +601,6 @@ export function Controls({
           </div>
         </div>
       </div>
-      )}
-
-      {!custom && (
-        <section className="assist-zone relax-zone" aria-label="Relax">
-          <div className="row-caption zone-head">
-            <span className="zone-title">Relax <span className="zone-note">{t('counts as help')}</span></span>
-          </div>
-          <label className="relax-option">
-            <input type="checkbox" checked={relaxEnabled}
-              onChange={(e) => useGame.getState().setRelaxEnabled(e.target.checked)} />
-            Enable
-          </label>
-          {relaxEnabled && (
-            <>
-              <label className="relax-option">
-                <input type="checkbox" checked={relaxAutoSingle}
-                  onChange={(e) => {
-                    useSettings.getState().set({ relaxAutoSingle: e.target.checked });
-                    if (e.target.checked) useGame.getState().runRelaxSingles();
-                    else useGame.setState({ relaxAnimation: null });
-                  }} />
-                Auto-single
-              </label>
-              <p className="relax-description">Always fills cells with exactly one candidate, whatever the number. Tap a number to also fill its hidden singles in 3×3 boxes.</p>
-            </>
-          )}
-        </section>
       )}
 
       {pending && !resting && (

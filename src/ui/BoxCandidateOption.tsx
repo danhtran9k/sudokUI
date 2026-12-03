@@ -1,6 +1,6 @@
 import React from 'react';
 import { useT } from '../content/i18n';
-import { useResting } from '../state/gameStore';
+import { useGame, useResting } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 
 export function BoxCandidateOption() {
@@ -9,6 +9,7 @@ export function BoxCandidateOption() {
   const focusCandidatesOnReview = useSettings((s) => s.focusCandidatesOnReview);
   const highlightBoxCandidates = useSettings((s) => s.highlightBoxCandidates);
   const boxCandidateCount = useSettings((s) => s.boxCandidateCount);
+  const autoSingle = useSettings((s) => s.relaxEnabled && s.relaxAutoSingle);
 
   return (
     <div className="board-review-options" inert={resting ? '' : undefined}>
@@ -42,6 +43,16 @@ export function BoxCandidateOption() {
           <input type="checkbox" checked={focusCandidatesOnReview}
             onChange={(e) => useSettings.getState().set({ focusCandidatesOnReview: e.target.checked })} />
           {t('Focus candidates while reviewing or building chains')}
+        </label>
+      </div>
+      <div className="box-candidate-option">
+        <label>
+          <input type="checkbox" checked={autoSingle}
+            onChange={(e) => {
+              if (e.target.checked) useSettings.getState().set({ relaxAutoSingle: true });
+              useGame.getState().setRelaxEnabled(e.target.checked);
+            }} />
+          {t('Auto single box/cell')}
         </label>
       </div>
     </div>

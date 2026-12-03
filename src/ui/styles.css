@@ -5371,17 +5371,6 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
-/* Relax uses the same grouping as Assist; labels remain comfortable tap targets. */
-.relax-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  cursor: pointer;
-}
-.relax-option input { width: 18px; height: 18px; accent-color: var(--accent); }
-.relax-description { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-
 .relax-glow {
   filter: drop-shadow(0 0 3px #8d9cff) drop-shadow(0 0 7px #59d9ff80);
   pointer-events: none;

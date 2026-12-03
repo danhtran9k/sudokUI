@@ -5,6 +5,7 @@ import type { Dictionary } from '../i18n';
 
 const ui: Dictionary = {
   "Focus candidates while reviewing or building chains": "Resaltar candidatos al revisar o construir cadenas",
+  "Auto single box/cell": "Único automático caja/celda",
   "New": "Nuevo",
   "Practice": "Practicar",
   "Import": "Importar",
