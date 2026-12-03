@@ -5459,7 +5459,7 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
 }
 
 /* the tenth row and column (Grid.tsx LineCountStrips): each row's and
-   column's missing digits; a digit with 2 places left is green, with 3 pink */
+   column's missing digits; a digit with 1 place left is pink, with 2 blue, with 3 yellow */
 .board .line-count-sep {
   stroke: var(--line-thin, var(--line));
   stroke-width: 2;
@@ -5474,9 +5474,12 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
 .board .line-count text {
   fill: var(--cand);
 }
-.board .line-count text.line-count-2 { fill: #4fd67a; }
-.board .line-count text.line-count-3 { fill: #ff6fae; }
+.board .line-count text.line-count-1 { fill: #ff6fae; }
+.board .line-count text.line-count-2 { fill: #5aa9ff; }
+.board .line-count text.line-count-3 { fill: #ffe68a; }
+:root[data-theme='light'] .board .line-count text.line-count-1,
+:root[data-theme='rose'] .board .line-count text.line-count-1 { fill: #d42a78; }
 :root[data-theme='light'] .board .line-count text.line-count-2,
-:root[data-theme='rose'] .board .line-count text.line-count-2 { fill: #1f8f44; }
+:root[data-theme='rose'] .board .line-count text.line-count-2 { fill: #2163c4; }
 :root[data-theme='light'] .board .line-count text.line-count-3,
-:root[data-theme='rose'] .board .line-count text.line-count-3 { fill: #d42a78; }
+:root[data-theme='rose'] .board .line-count text.line-count-3 { fill: #c9a514; }

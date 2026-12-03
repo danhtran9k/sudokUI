@@ -189,8 +189,8 @@ function bandRect(unit: number, within?: number): { x: number; y: number; w: num
 /** the space between the board and its count strips, a separator line in its middle */
 const COUNT_GAP = 28;
 
-/** a missing digit's tint by how many places its line has left for it: green for 2, pink for 3 */
-const countClass = (n: number) => (n === 2 || n === 3 ? `line-count-${n}` : undefined);
+/** a missing digit's tint by how many places its line has left for it: pink for 1, blue for 2, yellow for 3 */
+const countClass = (n: number) => (n >= 1 && n <= 3 ? `line-count-${n}` : undefined);
 
 function LineCountCell({ x, y, count }: { x: number; y: number; count: LineCount }) {
   return (

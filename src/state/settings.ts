@@ -193,7 +193,7 @@ interface Settings extends ThemeState {
   highlightBoxCandidates: boolean;
   boxCandidateCount: 2 | 3 | 4;
   /** a tenth row and column beside the board list each row's and column's
-   *  missing digits, green with 2 places left for them, pink with 3
+   *  missing digits, pink with 1 place left for them, blue with 2, yellow with 3
    *  (src/state/lineCounts.ts) */
   lineCounts: boolean;
   /** two palette colours are two sets of cells, and a line under the board
