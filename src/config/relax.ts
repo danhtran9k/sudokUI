@@ -5,12 +5,12 @@ export const RELAX_TIMING = {
   fadeInMs: 700
 } as const;
 
-/** The player's time per auto-placed cell (Settings.relaxStepMs): 50 ms steps,
- *  from 50 ms up to 1000 ms. */
+/** The player's time per auto-placed cell (Settings.relaxStepMs): 100 ms steps,
+ *  from 100 ms up to 1000 ms. */
 export const RELAX_STEP = {
-  min: 50,
+  min: 100,
   max: 1000,
-  step: 50
+  step: 100
 } as const;
 
 export function clampRelaxStep(ms: number): number {
