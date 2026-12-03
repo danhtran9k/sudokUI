@@ -23,9 +23,17 @@ beforeEach(() => {
   useGame.setState({ autoCandidates: true });
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
+/** the player puts a correct digit in an empty cell (not one of `avoid`) */
+const fill = (digit: number, avoid: number[] = []) => {
+  const sol = game().info!.solution;
+  const cell = game().cells.findIndex((c, i) => !c.value && sol[i] === String(digit) && !avoid.includes(i));
+  game().select([cell], false);
+  game().input(digit);
+  return cell;
+};
 
 describe('Relax: only visible single-candidate cells', () => {
-  it('enabling turns on candidates without either confirmation and starts filling', async () => {
+  it('enabling turns on candidates without either confirmation, and waits for a placed digit to fill', async () => {
     const cells = game().cells.map((c) => ({ ...c }));
     cells[0].corner = bit(1); // unknown corner notes would normally ask first
     useGame.setState({ cells, autoCandidates: false, markContract: 'unknown' });
@@ -33,12 +41,23 @@ describe('Relax: only visible single-candidate cells', () => {
     expect(game().autoCandidates).toBe(true);
     expect(game().pendingAssist).toBeNull();
     expect(game().contractPrompt).toBe(false);
+    expect(game().relaxAnimation).toBeNull();
+    const values = game().cells.map((c) => c.value);
+    await vi.runAllTimersAsync();
+    expect(game().cells.map((c) => c.value)).toEqual(values);
+    game().numberKey(5); // a tap that fills nothing does not start it either
+    await vi.runAllTimersAsync();
+    expect(game().cells.map((c) => c.value)).toEqual(values);
+    game().numberKey(5);
+    fill(5);
     expect(game().relaxAnimation?.phase).toBe('fade');
     await vi.runAllTimersAsync();
     expect(game().assisted).toBe(true);
   });
 
   it('fills one cell per 500 ms, only when its displayed list has one candidate; Undo restores the batch', async () => {
+    game().setRelaxEnabled(true);
+    fill(5);
     const before = game().cells;
     let count = 0;
     const unsubscribe = useGame.subscribe((current, previous) => {
@@ -52,7 +71,6 @@ describe('Relax: only visible single-candidate cells', () => {
       }
     });
     try {
-      game().setRelaxEnabled(true);
       expect(game().cells).toEqual(before);
       await vi.advanceTimersByTimeAsync(RELAX_TIMING.fadeOutMs);
       expect(count).toBe(1);
@@ -63,7 +81,7 @@ describe('Relax: only visible single-candidate cells', () => {
       expect(count).toBeGreaterThan(1);
     } finally { unsubscribe(); }
     const after = game().cells;
-    expect(game().history).toHaveLength(1);
+    expect(game().history).toHaveLength(2); // the player's digit, then the run
     expect(game().relaxAnimation).toBeNull();
     game().undo();
     expect(game().cells).toEqual(before);
@@ -71,7 +89,7 @@ describe('Relax: only visible single-candidate cells', () => {
     expect(game().cells).toEqual(after);
   });
 
-  it('enabling stops at hidden singles, while a number press also fills box hidden singles', async () => {
+  it('enabling fills nothing; a placed digit then also fills box hidden singles', async () => {
     const puzzle = '.4.......3......9...189.6.32....1.3.97..3..26.3.6....58.6.273...9......7.......1.';
     game().startGame(puzzle, 446, 'Easy');
     useGame.setState({ autoCandidates: true });
@@ -83,10 +101,11 @@ describe('Relax: only visible single-candidate cells', () => {
     await vi.runAllTimersAsync();
     expect(game().cells).toEqual(before);
     expect(game().history).toHaveLength(0);
-    game().numberKey(1);
+    fill(1);
+    const placed = game().cells;
     await vi.runAllTimersAsync();
-    expect(game().cells).not.toEqual(before);
-    expect(game().history).toHaveLength(1);
+    expect(game().cells).not.toEqual(placed);
+    expect(game().history).toHaveLength(2);
   });
 
   it('enables candidates but does not fill when Auto-single is unchecked', async () => {
@@ -100,8 +119,9 @@ describe('Relax: only visible single-candidate cells', () => {
   });
 
   it('cancels pending placements when disabled', async () => {
-    const before = game().cells;
     game().setRelaxEnabled(true);
+    fill(5);
+    const before = game().cells;
     game().setRelaxEnabled(false);
     await vi.runAllTimersAsync();
     expect(game().cells).toEqual(before);
@@ -109,8 +129,9 @@ describe('Relax: only visible single-candidate cells', () => {
   });
 
   it('Undo during a sequence cancels the rest', async () => {
-    const before = game().cells;
     game().setRelaxEnabled(true);
+    fill(5);
+    const before = game().cells;
     await vi.advanceTimersByTimeAsync(RELAX_TIMING.fadeOutMs);
     game().undo();
     await vi.runAllTimersAsync();
@@ -120,13 +141,14 @@ describe('Relax: only visible single-candidate cells', () => {
 
   it('does not continue into another game', async () => {
     game().setRelaxEnabled(true);
+    fill(5);
     game().startGame(EASY, 196, 'Easy');
     const before = game().cells;
     await vi.runAllTimersAsync();
     expect(game().cells).toEqual(before);
     expect(game().relaxAnimation).toBeNull();
   });
-  it('tapping 2 also fills newly exposed naked singles of other digits', async () => {
+  it('placing a 2 also fills newly exposed naked singles of other digits', async () => {
     const solution = game().info!.solution;
     // Leave all 2s empty, plus one 3. This gives both naked 2s and
     // multi-candidate {2,3} cells without relying on pencil exclusions.
@@ -135,10 +157,18 @@ describe('Relax: only visible single-candidate cells', () => {
     game().startGame(puzzle, 196, 'Easy');
     useGame.setState({ autoCandidates: true });
     useSettings.getState().set({ relaxEnabled: true });
+    const start = engineGrid(game().cells);
+    expect(start.cands.some((c, i) => !start.values[i] && c === bit(2))).toBe(true);
+    expect(start.cands.some((c, i) => !start.values[i] && c === (bit(2) | bit(3)))).toBe(true);
+    // a tap alone fills nothing
+    game().numberKey(2);
+    await vi.runAllTimersAsync();
+    expect(game().history).toHaveLength(0);
+    game().numberKey(2);
+    // the player puts in one of the naked 2s
+    game().select([start.cands.findIndex((c, i) => !start.values[i] && c === bit(2))], false);
+    game().input(2);
     const before = game().cells;
-    const grid = engineGrid(before);
-    expect(grid.cands.some((c, i) => !grid.values[i] && c === bit(2))).toBe(true);
-    expect(grid.cands.some((c, i) => !grid.values[i] && c === (bit(2) | bit(3)))).toBe(true);
     const unsubscribe = useGame.subscribe((current, previous) => {
       if (current.cells === previous.cells) return;
       const candidates = engineGrid(previous.cells);
@@ -149,21 +179,16 @@ describe('Relax: only visible single-candidate cells', () => {
       }
     });
     try {
-      game().numberKey(2);
       await vi.runAllTimersAsync();
     } finally { unsubscribe(); }
     expect(game().cells.some((c, i) => c.value !== before[i].value)).toBe(true);
     expect(game().cells[extra].value).toBe(3); // a newly naked 3 is filled in the same run
-    expect(game().history).toHaveLength(1);
-    const after = game().cells;
-    game().numberKey(2);
-    await vi.runAllTimersAsync();
-    expect(game().cells).toEqual(after);
+    expect(game().history).toHaveLength(2);
     game().undo();
     expect(game().cells).toEqual(before);
   });
 
-  it('fills r3c4 as the only 2 in the top-middle box despite its {2,5,9} candidates', async () => {
+  it('after a placed 2, fills r3c4 as the only 2 in the top-middle box despite its {2,5,9} candidates', async () => {
     const puzzle = ['25...7..6', '7..4...8.', '14.......', '...82..6.',
       '815346927', '.2..75...', '.......31', '.3...2..8', '48.6...79'].join('');
     game().startGame(puzzle, 196, 'Easy');
@@ -173,12 +198,13 @@ describe('Relax: only visible single-candidate cells', () => {
     const grid = engineGrid(before);
     expect(grid.cands[21]).toBe(bit(2) | bit(5) | bit(9));
     expect(UNITS[19].filter((i) => !grid.values[i] && (grid.cands[i] & bit(2)))).toEqual([21]);
-    game().numberKey(2);
-    expect(game().relaxAnimation?.cell).toBe(21);
-    await vi.advanceTimersByTimeAsync(RELAX_TIMING.fadeOutMs);
-    expect(game().cells[21].value).toBe(2);
+    fill(2, [21]);
+    const placed = game().cells;
     await vi.runAllTimersAsync();
-    expect(game().history).toHaveLength(1);
+    expect(game().cells[21].value).toBe(2);
+    expect(game().history).toHaveLength(2);
+    game().undo();
+    expect(game().cells).toEqual(placed);
     game().undo();
     expect(game().cells).toEqual(before);
   });
@@ -197,7 +223,7 @@ describe('Relax: only visible single-candidate cells', () => {
     expect(game().history).toHaveLength(0);
   });
 
-  it('after a manual 1, tapping 1 also fills the lone 9 in the middle box', async () => {
+  it('after a placed 1, fills the lone 9 in the middle box and its 1', async () => {
     const puzzle = ['258..7..6', '7..4...82', '14.2.87..', '...82..6.',
       '815346927', '.2..7581.', '....84.31', '.3...2..8', '48.6...79'].join('');
     game().startGame(puzzle, 196, 'Easy');
@@ -205,13 +231,14 @@ describe('Relax: only visible single-candidate cells', () => {
     useSettings.getState().set({ relaxEnabled: true });
     const before = game().cells;
     expect(engineGrid(before).cands[48]).toBe(bit(9)); // r6c4
-    game().numberKey(1);
+    fill(1, [32]);
     expect(game().relaxAnimation?.cell).toBe(48);
     await vi.advanceTimersByTimeAsync(RELAX_TIMING.fadeOutMs);
     expect(game().cells[48].value).toBe(9);
     await vi.runAllTimersAsync();
     expect(game().cells[32].value).toBe(1); // r4c6, the other empty cell of that box
-    expect(game().history).toHaveLength(1);
+    expect(game().history).toHaveLength(2);
+    game().undo();
     game().undo();
     expect(game().cells).toEqual(before);
   });

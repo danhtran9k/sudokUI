@@ -1703,7 +1703,8 @@ export const useGame = create<GameStore>()(
             contractPrompt: false, hint: null, hintStage: 'hidden',
             history: [...s.history, snap(s)], future: [] });
         }
-        get().runRelaxSingles();
+        // nothing is filled yet: the first run waits for a digit the
+        // player puts in themself (see input)
       },
 
       runRelaxSingles: (digit) => {
@@ -1786,7 +1787,6 @@ export const useGame = create<GameStore>()(
         if (settings.relaxEnabled && settings.relaxAutoSingle && s.autoCandidates &&
             !s.custom && s.info && !s.chain && (s.tempMode ?? s.mode) === 'digit') {
           set({ armedDigit: s.armedDigit === digit ? null : digit });
-          get().runRelaxSingles(digit);
           return;
         }
         if (s.armedDigit !== null) {
@@ -1816,6 +1816,7 @@ export const useGame = create<GameStore>()(
         const before = s.info ? contractGrid(s.cells, s.autoCandidates, s.markContract) : null;
         const moves: Move[] = [];
         let wrong = 0;
+        let placedByPlayer = false;
         const sol = s.info?.solution ?? '';
 
         if (mode === 'digit') {
@@ -1836,6 +1837,7 @@ export const useGame = create<GameStore>()(
               // come back if the digit does (typed over, erased, or the same
               // digit again)
               placeDigit(cells, i, digit);
+              placedByPlayer = true;
               changed = true;
             }
             // with auto off a strike under a digit would be hidden once the
@@ -1929,6 +1931,8 @@ export const useGame = create<GameStore>()(
           for (let k = 0; k < wrong; k++) stats.recordError();
         }
         if (won) recordWin(get());
+        // auto-fill singles: runs only once the player has put a digit in
+        if (!won && mode === 'digit' && placedByPlayer) get().runRelaxSingles(digit);
       },
 
       /** Erase only the layer belonging to the current mode. Digit mode keeps
