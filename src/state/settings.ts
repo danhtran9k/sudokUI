@@ -196,6 +196,8 @@ interface Settings extends ThemeState {
    *  missing digits, pink with 1 place left for them, blue with 2, yellow with 3
    *  (src/state/lineCounts.ts) */
   lineCounts: boolean;
+  /** highest candidate count tinted in the row/column strips */
+  lineCountMax: 2 | 3;
   /** two palette colours are two sets of cells, and a line under the board
    *  counts them, says what each still needs and whether they must hold the
    *  same digits (src/engine/sets.ts, src/ui/SetTracker.tsx). A view of the
@@ -277,6 +279,7 @@ export const useSettings = create<Settings>()(
       highlightBoxCandidates: false,
       boxCandidateCount: 2,
       lineCounts: false,
+      lineCountMax: 3,
       setTracker: false,
       // blue and orange: keys 6 and 2 in Colour mode
       setColors: [5, 1],
