@@ -12,6 +12,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 import { bivaluePairs } from '../state/bivalue';
+import { boxCandidateHighlights } from '../state/boxCandidates';
+import { lineCounts } from '../state/lineCounts';
+import type { LineCount } from '../state/lineCounts';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
 import { walkFrames, drawnLinks } from '../engine/hintFrames';
 import { tilesIn, pointsOf, SIZES } from '../content/hintGeometry';
@@ -196,6 +199,46 @@ function bandRect(unit: number, within?: number): { x: number; y: number; w: num
  *  mark, whatever the theme; the theme's ink inside a removal's ring, unless
  *  the ring is filled with the colour the candidate carried (an older
  *  colouring) */
+/** the space between the board and its count strips, a separator line in its middle */
+const COUNT_GAP = 28;
+
+/** a missing digit's tint by how many places its line has left for it: pink for 1, blue for 2, yellow for 3 */
+const countClass = (n: number, maxCount: 2 | 3) => (n >= 1 && n <= maxCount ? `line-count-${n}` : undefined);
+
+function LineCountCell({ x, y, count, hlDigit, maxCount }: { x: number; y: number; count: LineCount; hlDigit: number; maxCount: 2 | 3 }) {
+  return (
+    <g className="line-count">
+      <rect x={x + 3} y={y + 3} width={SIZE - 6} height={SIZE - 6} rx={8} className="line-count-cell" />
+      {/* only a digit tinted by the selected count limit is ringed */}
+      {countClass(count.get(hlDigit) ?? 0, maxCount) && (
+        <rect x={x + candX(hlDigit) - 11} y={y + candY(hlDigit) - 19} width={22} height={25} rx={5}
+          className="line-count-ring" />
+      )}
+      {[...count].map(([d, n]) => (
+        <text key={d} x={x + candX(d)} y={y + candY(d)} textAnchor="middle" fontSize={GRID_SIZE}
+          className={countClass(n, maxCount)} fontWeight={countClass(n, maxCount) ? 700 : 400}>
+          {d}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+/** the strips; the digit being tracked (hlDigit) is ringed where it is tinted */
+function LineCountStrips({ rows, cols, hlDigit, maxCount }: { rows: LineCount[]; cols: LineCount[]; hlDigit: number; maxCount: 2 | 3 }) {
+  const edge = M + 9 * SIZE;
+  const sep = edge + COUNT_GAP / 2;
+  const start = edge + COUNT_GAP;
+  return (
+    <g className="line-counts" aria-hidden="true">
+      <line x1={sep} y1={M} x2={sep} y2={edge} className="line-count-sep" />
+      <line x1={M} y1={sep} x2={edge} y2={sep} className="line-count-sep" />
+      {rows.map((count, r) => <LineCountCell key={`r${r}`} x={start} y={M + r * SIZE} count={count} hlDigit={hlDigit} maxCount={maxCount} />)}
+      {cols.map((count, c) => <LineCountCell key={`c${c}`} x={M + c * SIZE} y={start} count={count} hlDigit={hlDigit} maxCount={maxCount} />)}
+    </g>
+  );
+}
+
 const hintTextFill = (kind: string) =>
   kind === 'elim' || kind === 'node' || kind === 'false' || kind === 'oneOf' || kind === 'member' ? 'var(--hint-in-ring)' : 'var(--hint-on-fill)';
 
@@ -408,7 +451,8 @@ function CentreLine({
   fontWeight,
   ds,
   hlDigit,
-  frame
+  frame,
+  boxMask = 0
 }: {
   x: number;
   y: number;
@@ -417,6 +461,7 @@ function CentreLine({
   ds: number[];
   hlDigit: number;
   frame: boolean;
+  boxMask?: number;
 }) {
   const ref = useRef<SVGTextElement>(null);
   const font = useSettings((s) => s.font);
@@ -460,7 +505,7 @@ function CentreLine({
       )}
       <text ref={ref} x={x} y={y} textAnchor="middle" fontSize={fontSize} fontWeight={fontWeight} fill="var(--cand)">
         {ds.map((d, i) =>
-          d === hlDigit ? (
+          (d === hlDigit || (boxMask & bit(d)) !== 0) ? (
             <tspan key={d} fill="var(--accent)" fontWeight={700} dx={k >= 0 && i > 0 ? room : undefined}>
               {d}
             </tspan>
@@ -490,7 +535,8 @@ export function renderMarks(
   /** the hint marks the cell in its full view: its digits stay on the 3×3 grid through every frame of the walk */
   promote = false,
   /** "Corner marks" (Settings): where the corner marks stand (src/content/pencilLayout.ts CornerStyle) */
-  style: CornerStyle = 'grid'
+  style: CornerStyle = 'grid',
+  boxMask = 0
 ): React.ReactNode {
   const cornerDs = digitsOf(cell.corner);
   const centerDs = digitsOf(cell.center);
@@ -499,6 +545,7 @@ export function renderMarks(
   // same-digit highlight (hint circles win): the held/selected digit lights
   // up wherever the player has pencilled it
   const hl = (d: number) => d === hlDigit && !marks?.has(d);
+  const lit = (d: number) => !marks?.has(d) && (hl(d) || (boxMask & bit(d)) !== 0);
 
   const gridText = (d: number, bold: boolean) => (
     <React.Fragment key={`g${d}`}>
@@ -519,8 +566,8 @@ export function renderMarks(
         y={y + candY(d)}
         textAnchor="middle"
         fontSize={GRID_SIZE}
-        fontWeight={marks?.has(d) ? 700 : hl(d) ? 700 : bold || pair ? 600 : 400}
-        fill={marks?.has(d) ? hintTextFill(marks.get(d)!) : hl(d) ? 'var(--accent)' : 'var(--cand)'}
+        fontWeight={marks?.has(d) ? 700 : lit(d) ? 700 : bold || pair ? 600 : 400}
+        fill={marks?.has(d) ? hintTextFill(marks.get(d)!) : lit(d) ? 'var(--accent)' : 'var(--cand)'}
       >
         {d}
       </text>
@@ -538,13 +585,13 @@ export function renderMarks(
   const lineHl = hlDigit && !marks?.has(hlDigit) ? hlDigit : 0;
   const centerLine =
     centerDs.length > 0 && centerDs.length <= 4 ? (
-      <CentreLine key="cl" x={x + SIZE / 2} y={y + LINE_Y} fontSize={LINE_SIZE} fontWeight={pair ? 600 : undefined} ds={centerDs} hlDigit={lineHl} frame={frame} />
+      <CentreLine key="cl" x={x + SIZE / 2} y={y + LINE_Y} fontSize={LINE_SIZE} fontWeight={pair ? 600 : undefined} ds={centerDs} hlDigit={lineHl} frame={frame} boxMask={boxMask} />
     ) : null;
 
   // beside corner marks, the line of up to four as it is alone, a longer one smaller: the same
   // round the edge and between the two kept rows
   const lineBeside = () =>
-    !centerDs.length ? null : centerLine ?? <CentreLine key="cl2" x={x + SIZE / 2} y={y + LONG_LINE_Y} fontSize={longLineSize(centerDs.length)} ds={centerDs} hlDigit={lineHl} frame={frame} />;
+    !centerDs.length ? null : centerLine ?? <CentreLine key="cl2" x={x + SIZE / 2} y={y + LONG_LINE_Y} fontSize={longLineSize(centerDs.length)} ds={centerDs} hlDigit={lineHl} frame={frame} boxMask={boxMask} />;
 
   // the layout the picture a player shares draws by too (src/content/pencilLayout.ts)
   const layout = pencilLayout(cell.corner, cell.center, style);
@@ -564,8 +611,8 @@ export function renderMarks(
                   y={y + ky}
                   textAnchor="middle"
                   fontSize={KEPT_SIZE}
-                  fontWeight={hl(d) ? 700 : 600}
-                  fill={hl(d) ? 'var(--accent)' : 'var(--cand)'}
+                  fontWeight={lit(d) ? 700 : 600}
+                  fill={lit(d) ? 'var(--accent)' : 'var(--cand)'}
                 >
                   {d}
                 </text>
@@ -597,8 +644,8 @@ export function renderMarks(
                 y={y + PERIMETER[k][1]}
                 textAnchor="middle"
                 fontSize={EDGE_SIZE}
-                fontWeight={hl(d) ? 700 : 600}
-                fill={hl(d) ? 'var(--accent)' : 'var(--cand)'}
+                fontWeight={lit(d) ? 700 : 600}
+                fill={lit(d) ? 'var(--accent)' : 'var(--cand)'}
               >
                 {d}
               </text>
@@ -666,8 +713,10 @@ export function Grid({ cursor }: { cursor?: number }) {
   const armedDigit = useGame((s) => s.armedDigit);
   // the digit a long press or a double click asked for, and the selection it made (see trackDigits)
   const [askedDigit, setAskedDigit] = useState<{ digit: number; selection: number[] } | null>(null);
+  const relaxAnimation = useGame((s) => s.relaxAnimation);
   const input = useGame((s) => s.input);
   const chainTap = useGame((s) => s.chainTap);
+  const chain = useGame((s) => s.chain);
   const multiSelect = useGame((s) => s.multiSelect);
   const markContract = useGame((s) => s.markContract);
   const {
@@ -679,6 +728,11 @@ export function Grid({ cursor }: { cursor?: number }) {
     cornerStyle,
     hideMarks,
     highlightBivalue,
+    focusCandidatesOnReview,
+    highlightBoxCandidates,
+    boxCandidateCount,
+    lineCounts: showLineCounts,
+    lineCountMax,
     digitTints,
     tintStrength,
     setTracker,
@@ -758,6 +812,21 @@ export function Grid({ cursor }: { cursor?: number }) {
     [highlightBivalue, showHint, hideMarks, cells, autoCandidates, markContract, canonical]
   );
 
+  const boxHighlights = React.useMemo(
+    () => highlightBoxCandidates && (!showHint || chain !== null)
+      ? boxCandidateHighlights(cells, autoCandidates, boxCandidateCount, canonical ?? undefined)
+      : new Map<number, number>(),
+    [highlightBoxCandidates, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]
+  );
+
+  // the tenth row and column: each line's missing digits, by how many
+  // places are left for them (src/state/lineCounts.ts)
+  const counts = React.useMemo(
+    () => (showLineCounts ? lineCounts(cells, autoCandidates, canonical ?? undefined) : null),
+    [showLineCounts, cells, autoCandidates, canonical]
+  );
+  const VB = SIZE * 9 + M * 2 + (counts ? COUNT_GAP + SIZE : 0);
+
   const selSet = new Set(selection);
   // an armed digit (number-first entry) is tracked like a selected one
   const selectedValues = armedDigit
@@ -771,11 +840,12 @@ export function Grid({ cursor }: { cursor?: number }) {
   // matching digits" says, until the selection changes (the selection the
   // gesture made, kept by its identity: any change is a new array)
   const asked = askedDigit !== null && askedDigit.selection === selection;
-  const trackDigits = !showHint && (highlightSameDigit || armedDigit !== null || asked);
+  const trackDigits = (!showHint || chain !== null) && (highlightSameDigit || armedDigit !== null || asked);
   // the digit being tracked (one distinct value selected — a click on a
   // placed digit, or the hold/double-click select-all gesture): its pencil
   // occurrences light up too, wherever the player has actually marked them
   const hlDigit = trackDigits && selectedValues.size === 1 ? [...selectedValues][0] : 0;
+  const focusReview = focusCandidatesOnReview && (hlDigit !== 0 || chain !== null);
   const peerSet = new Set<number>();
   if (highlightPeers && selection.length === 1 && !showHint) {
     const i = selection[0];
@@ -840,8 +910,8 @@ export function Grid({ cursor }: { cursor?: number }) {
     const svg = svgRef.current;
     if (!svg) return null;
     const rect = rectOfBoard(svg);
-    const x = ((e.clientX - rect.left) / rect.width) * (SIZE * 9 + M * 2) - M;
-    const y = ((e.clientY - rect.top) / rect.height) * (SIZE * 9 + M * 2) - M;
+    const x = ((e.clientX - rect.left) / rect.width) * VB - M;
+    const y = ((e.clientY - rect.top) / rect.height) * VB - M;
     const c = Math.floor(x / SIZE);
     const r = Math.floor(y / SIZE);
     if (r < 0 || r > 8 || c < 0 || c > 8) return null;
@@ -864,8 +934,8 @@ export function Grid({ cursor }: { cursor?: number }) {
     const svg = svgRef.current;
     if (!svg) return null;
     const rect = rectOfBoard(svg);
-    const x = ((e.clientX - rect.left) / rect.width) * (SIZE * 9 + M * 2) - M;
-    const y = ((e.clientY - rect.top) / rect.height) * (SIZE * 9 + M * 2) - M;
+    const x = ((e.clientX - rect.left) / rect.width) * VB - M;
+    const y = ((e.clientY - rect.top) / rect.height) * VB - M;
     const c = Math.floor(x / SIZE);
     const r = Math.floor(y / SIZE);
     if (r < 0 || r > 8 || c < 0 || c > 8) return null;
@@ -1327,6 +1397,7 @@ export function Grid({ cursor }: { cursor?: number }) {
           const x = M + (i % 9) * SIZE;
           const y = M + Math.floor(i / 9) * SIZE;
           const marks = hintMarks.get(i);
+          const boxMask = boxHighlights.get(i) ?? 0;
           // with auto candidates on, the engine's candidates, and every
           // digit a hint marks besides (a mark with no digit says nothing).
           // "Hide marks" takes the candidates and the player's own marks
@@ -1337,6 +1408,15 @@ export function Grid({ cursor }: { cursor?: number }) {
               : 0;
           return (
             <g key={i}>
+              {relaxAnimation?.cell === i && (
+                <rect className="relax-glow" x={x + 4} y={y + 4} width={SIZE - 8} height={SIZE - 8}
+                  rx={9} fill="none" stroke="url(#relax-gradient)" strokeWidth={3} pointerEvents="none" />
+              )}
+              <g key={cell.value ? 'value' : 'candidates'}
+                className={relaxAnimation?.cell === i ? `relax-${relaxAnimation.phase}` : undefined}
+                style={relaxAnimation?.cell === i ? {
+                  animationDuration: `${relaxAnimation.ms}ms`
+                } : undefined}>
               {cell.value > 0 ? (
                 <>
                   {/* a repeated digit is red and underlined: the line says it
@@ -1360,13 +1440,13 @@ export function Grid({ cursor }: { cursor?: number }) {
                           ? 'var(--danger-text)'
                           : cell.given
                             ? 'var(--given)'
-                            : 'var(--entered)'
+                            : focusReview ? 'var(--cand)' : 'var(--entered)'
                     }
                     // an opt-in slight colour per digit, mixed into the theme's
                     // own digit colour so every theme keeps its character; a
                     // browser without color-mix ignores this and keeps `fill`
                     style={
-                      digitTints && !conflict && !valueMarks.has(i)
+                      digitTints && !conflict && !valueMarks.has(i) && !(focusReview && !cell.given)
                         ? {
                             fill: `color-mix(in srgb, var(${
                               cell.given ? '--given' : '--entered'
@@ -1398,11 +1478,11 @@ export function Grid({ cursor }: { cursor?: number }) {
                       y={y + candY(d)}
                       textAnchor="middle"
                       fontSize={23}
-                      fontWeight={marks?.has(d) ? 700 : d === hlDigit ? 700 : pairs.has(i) ? 600 : 400}
+                      fontWeight={marks?.has(d) ? 700 : (d === hlDigit || (boxMask & bit(d)) !== 0) ? 700 : pairs.has(i) ? 600 : 400}
                       fill={
                         marks?.has(d)
                           ? hintTextFill(marks.get(d)!)
-                          : d === hlDigit
+                          : (d === hlDigit || (boxMask & bit(d)) !== 0)
                             ? 'var(--accent)'
                             : 'var(--cand)'
                       }
@@ -1412,8 +1492,9 @@ export function Grid({ cursor }: { cursor?: number }) {
                   </React.Fragment>
                 ))
               ) : autoCandidates ? null /* every candidate struck: an empty cell, as the status says; the player's own marks stay hidden */ : (
-                renderMarks(hideMarks ? NO_MARKS : cell, x, y, marks, hlDigit, frameHighlights, pairs.has(i), promoted.has(i), cornerStyle)
+                renderMarks(hideMarks ? NO_MARKS : cell, x, y, marks, hlDigit, frameHighlights, pairs.has(i), promoted.has(i), cornerStyle, boxMask)
               )}
+              </g>
             </g>
           );
         })
@@ -1477,7 +1558,7 @@ export function Grid({ cursor }: { cursor?: number }) {
       <svg
         ref={svgRef}
         className="board"
-        viewBox={`0 0 ${SIZE * 9 + M * 2} ${SIZE * 9 + M * 2}`}
+        viewBox={`0 0 ${VB} ${VB}`}
         onPointerDown={onPointerDown}
         onBlur={(e) => e.currentTarget.removeAttribute('data-pointer-focus')}
         onPointerMove={onPointerMove}
@@ -1493,6 +1574,15 @@ export function Grid({ cursor }: { cursor?: number }) {
         aria-label={t('Sudoku board. Arrow keys move between cells, digits enter, Backspace erases.')}
         aria-describedby="board-status"
       >
+        <defs>
+          <linearGradient id="relax-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#59d9ff" />
+            <stop offset="50%" stopColor="#ad85ff" />
+            <stop offset="100%" stopColor="#66f0c0" />
+            <animateTransform attributeName="gradientTransform" type="rotate"
+              from="0 .5 .5" to="360 .5 .5" dur="1.2s" repeatCount="indefinite" />
+          </linearGradient>
+        </defs>
         {/* cell layers */}
         {cells.map((cell, i) => {
           const x = M + (i % 9) * SIZE;
@@ -1787,6 +1877,9 @@ export function Grid({ cursor }: { cursor?: number }) {
 
         {/* content (hidden while paused) */}
         {content}
+
+        {/* the tenth row and column: what each line still misses */}
+        {counts && (!paused || won) && <LineCountStrips rows={counts.rows} cols={counts.cols} hlDigit={hlDigit} maxCount={lineCountMax} />}
 
         {/* the bar over a removed candidate's digit (G3): drawn above the
             digit, the one sign every reader knows for "not this" */}

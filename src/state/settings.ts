@@ -277,6 +277,16 @@ interface Settings extends ThemeState, Appearance {
    *  never of the solution, so it never counts as help; under marks not
    *  declared complete it reads the centre marks alone (src/state/bivalue.ts) */
   highlightBivalue: boolean;
+  /** quiet entered digits while reviewing a digit’s candidates or building a chain */
+  focusCandidatesOnReview: boolean;
+  highlightBoxCandidates: boolean;
+  boxCandidateCount: 2 | 3 | 4;
+  /** a tenth row and column beside the board list each row's and column's
+   *  missing digits, pink with 1 place left for them, blue with 2, yellow with 3
+   *  (src/state/lineCounts.ts) */
+  lineCounts: boolean;
+  /** highest candidate count tinted in the row/column strips */
+  lineCountMax: 2 | 3;
   /** two palette colours are two sets of cells, and a line under the board
    *  counts them, says what each still needs and whether they must hold the
    *  same digits (src/engine/sets.ts, src/ui/SetTracker.tsx). A view of the
@@ -294,6 +304,10 @@ interface Settings extends ThemeState, Appearance {
   /** the first assist in a clean game asks first: it says what the button
    *  does (touch screens have no hover) and guards against a stray tap */
   confirmAssist: boolean;
+  relaxEnabled: boolean;
+  relaxAutoSingle: boolean;
+  /** time per auto-placed cell in ms (fade-out + reveal), see src/config/relax.ts */
+  relaxStepMs: number;
   /** hints, Steps, Scan, the why-not proofs and the credit of a move may use
    *  the uniqueness family (unique rectangles, BUG+1 and their kin). Off,
    *  they find another way, as many solvers prefer: uniqueness leans on the
@@ -375,6 +389,11 @@ export const useSettings = create<Settings>()(
       cornerStyle: 'grid',
       hideMarks: false,
       highlightBivalue: false,
+      focusCandidatesOnReview: false,
+      highlightBoxCandidates: false,
+      boxCandidateCount: 2,
+      lineCounts: false,
+      lineCountMax: 3,
       setTracker: false,
       // blue and orange: keys 6 and 2 in Colour mode
       setColors: [5, 1],
@@ -383,6 +402,9 @@ export const useSettings = create<Settings>()(
       scrollOverBoard: false,
       fitAssist: true,
       confirmAssist: true,
+      relaxEnabled: false,
+      relaxAutoSingle: true,
+      relaxStepMs: 1000,
       useUniqueness: true,
       // HoDoKu's techniques first: the default path belongs to the rating's
       // own system (the owner's rule, 19 December 2026)
