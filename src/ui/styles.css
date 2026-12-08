@@ -1554,7 +1554,80 @@ html .assist-zone .zone-note.gone {
   gap: 8px;
 }
 
+.board-review-options {
+  width: 100%;
+}
+
+.box-candidate-option {
+  width: 100%;
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.box-candidate-option label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.box-candidate-option input[type='checkbox'] {
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.box-candidate-stepper {
+  display: flex;
+  flex-shrink: 0;
+  height: 22px;
+  margin: -2px 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.box-candidate-stepper input {
+  width: 32px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  font: inherit;
+}
+
+.relax-step-stepper input {
+  width: 44px;
+}
+
+.box-candidate-stepper > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.box-candidate-stepper button {
+  min-width: 24px;
+  min-height: 0;
+  height: 10px;
+  padding: 0 6px;
+  font-size: 8px;
+  line-height: 10px;
+  border: 0;
+  border-left: 1px solid var(--edge);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+
 .num-btn {
+  position: relative;
   aspect-ratio: 1.3;
   font-size: 30px;
   font-weight: 650;
@@ -1564,6 +1637,21 @@ html .assist-zone .zone-note.gone {
   color: var(--text);
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+/* All nine copies are filled: a quiet slash, still allowing normal input. */
+.num-btn.complete::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 20%;
+  width: 60%;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.22;
+  transform: translateY(-50%) rotate(-45deg);
+  pointer-events: none;
 }
 
 /* only where a pointer hovers: a touch screen keeps :hover on the key last
@@ -5747,3 +5835,58 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
+.relax-glow {
+  filter: drop-shadow(0 0 3px #8d9cff) drop-shadow(0 0 7px #59d9ff80);
+  pointer-events: none;
+}
+.relax-fade { animation: relax-fade-out ease-in forwards; }
+.relax-reveal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: relax-number-in ease-out both;
+}
+@keyframes relax-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes relax-number-in {
+  from { opacity: 0; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relax-fade, .relax-reveal { animation: none; }
+  .relax-glow { filter: none; }
+}
+
+/* the tenth row and column (Grid.tsx LineCountStrips): each row's and
+   column's missing digits; a digit with 1 place left is pink, with 2 blue, with 3 yellow */
+.board .line-count-sep {
+  stroke: var(--line-thin, var(--line));
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+.board .line-count-cell {
+  fill: var(--cell-bg);
+  stroke: var(--line-thin, var(--line));
+  stroke-width: 1.5;
+}
+.board .line-count text {
+  fill: var(--cand);
+}
+/* the digit being tracked, ringed where it is tinted (1 to 3 places left) */
+.board .line-count-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+:root[data-theme='light'] .board .line-count-ring,
+:root[data-theme='rose'] .board .line-count-ring {
+  stroke: #1d2330;
+}
+.board .line-count text.line-count-1 { fill: #ff6fae; }
+.board .line-count text.line-count-2 { fill: #5aa9ff; }
+.board .line-count text.line-count-3 { fill: #ffe68a; }
+:root[data-theme='light'] .board .line-count text.line-count-1,
+:root[data-theme='rose'] .board .line-count text.line-count-1 { fill: #d42a78; }
+:root[data-theme='light'] .board .line-count text.line-count-2,
+:root[data-theme='rose'] .board .line-count text.line-count-2 { fill: #2163c4; }
+:root[data-theme='light'] .board .line-count text.line-count-3,
+:root[data-theme='rose'] .board .line-count text.line-count-3 { fill: #c9a514; }
