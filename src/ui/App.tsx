@@ -14,6 +14,7 @@ import { useAppStatus } from '../state/appStatus';
 import { useT, translator, rich, langRoot, useTablesReady } from '../content/i18n';
 import type { Translator } from '../content/i18n';
 import { Grid } from './Grid';
+import { BoxCandidateOption } from './BoxCandidateOption';
 import { SetTracker } from './SetTracker';
 import { Poodle } from './Poodle';
 import { Controls } from './Controls';
@@ -1401,6 +1402,7 @@ export default function App() {
         <main className="layout">
           <div className="board-col">
             <Grid />
+            {!custom && <BoxCandidateOption />}
             <SetTracker />
             {/* "Hide marks" is on: said under the board, so a board without
                 a mark is never a puzzle to the player. It takes no room

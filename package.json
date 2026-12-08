@@ -5,7 +5,7 @@
   "description": "sudokUI — play, practise and rate sudoku puzzles in a beautiful UI.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "VITE_CONFIG_NATIVE_IGNORE_WARNING=true vite --configLoader bundle",
     "build": "tsc -b && vite build && vite-node scripts/build-learn.ts && vite-node scripts/build-indexnow.ts",
     "lastmod": "vite-node scripts/update-lastmod.ts",
     "preview": "vite preview",
