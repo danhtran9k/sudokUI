@@ -4,6 +4,16 @@
 import type { Dictionary } from '../i18n';
 
 const ui: Dictionary = {
+  "Focus candidates while reviewing or building chains": "Fremhev kandidater når du gjennomgår eller bygger kjeder",
+  "Auto single box/cell": "Auto-singel boks/rute",
+  "Highlight candidate positions in boxes": "Fremhev kandidatplasser i boksene",
+  "Candidate positions per box": "Kandidatplasser per boks",
+  "Increase candidate count": "Øk antall kandidater",
+  "Decrease candidate count": "Reduser antall kandidater",
+  "Time per auto single (ms)": "Tid per auto-singel (ms)",
+  "Increase auto single time": "Øk tiden for auto-singel",
+  "Decrease auto single time": "Reduser tiden for auto-singel",
+  "Auto count row/col": "Tell rad/kolonne automatisk",
   "New": "Ny",
   "Practice": "Øv",
   "Import": "Importer",
