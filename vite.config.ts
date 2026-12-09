@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, runnerImport } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { version } from './package.json';
 import { execSync } from 'node:child_process';
+
+const { version } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string };
 
 /**
  * The build's own name, 1.0.0+abc1234: package.json's version and the
@@ -27,18 +28,37 @@ const BUILD_VERSION = /^[0-9a-f]{7}$/.test(COMMIT) ? `${version}+${COMMIT}` : ve
 /** a build with no commit to name it by: its time instead, so nothing it precaches is taken for an older copy */
 const BUILD_STAMP = String(Date.now());
 import type { Plugin } from 'vite';
-import { STATIC_ROUTES, OFFLINE_PAGES } from './src/content/staticRoutes';
-import { WEB_MANIFEST, SCREENSHOTS_GLOB } from './src/content/manifest';
-import { renderHome, homeLangOfPath, HOME_LANGS, APP_NAVIGATION } from './src/content/home';
-import { shareParamsOf, renderSharePage } from './src/content/share';
-import { handleDailyApi, memoryStore } from './worker/daily';
-import { handleTelemetry, memoryEvents } from './worker/telemetry';
-import { handleFeedback, FEEDBACK_PATH } from './worker/feedback';
-import dailies from './src/content/dailies.json';
 import type { Daily } from './src/content/dailies';
-import advent from './src/content/advent.json';
 import type { AdventDoor } from './src/content/advent';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type * as ConfigDeps from './scripts/vite-config-deps';
+
+// The project's own modules, loaded by Vite's module runner rather than
+// imported here: resolved like the app's code, and outside the config
+// bundle, so Vite has no "unsupported by configLoader: 'native'" warning
+// to print about them (scripts/vite-config-deps.ts)
+const { module: deps, dependencies: depFiles } = await runnerImport<typeof ConfigDeps>(resolve(import.meta.dirname, 'scripts/vite-config-deps.ts'));
+const {
+  STATIC_ROUTES, OFFLINE_PAGES, WEB_MANIFEST, SCREENSHOTS_GLOB,
+  renderHome, homeLangOfPath, HOME_LANGS, APP_NAVIGATION, shareParamsOf, renderSharePage,
+  handleDailyApi, memoryStore, handleTelemetry, memoryEvents, handleFeedback, FEEDBACK_PATH,
+  dailies, advent
+} = deps;
+
+/** restarts the dev server when one of those modules changes, as Vite does for the config's own imports */
+function restartOnConfigDeps(): Plugin {
+  const files = new Set(depFiles.map((f) => resolve(f)));
+  return {
+    name: 'sudokui-config-deps-restart',
+    apply: 'serve',
+    configureServer(server) {
+      server.watcher.add([...files]);
+      server.watcher.on('change', (file) => {
+        if (files.has(resolve(file))) void server.restart();
+      });
+    }
+  };
+}
 
 /**
  * Serves the static pages (/learn/, the landing pages) on the dev server
@@ -220,6 +240,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    restartOnConfigDeps(),
     staticPagesDev(),
     homePages(),
     VitePWA({
@@ -275,6 +296,6 @@ export default defineConfig({
     // fails too, so the limit is the one the suite's long tests name
     testTimeout: 300_000,
     // the Workers runtime's own module, which only wrangler's bundle has
-    alias: { 'cloudflare:email': resolve(__dirname, 'tests/stubs/cloudflare-email.ts') }
+    alias: { 'cloudflare:email': resolve(import.meta.dirname, 'tests/stubs/cloudflare-email.ts') }
   }
 } as any);
