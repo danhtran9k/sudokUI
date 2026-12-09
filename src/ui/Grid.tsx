@@ -195,13 +195,10 @@ const countClass = (n: number, maxCount: 2 | 3) => (n >= 1 && n <= maxCount ? `l
 function LineCountCell({ x, y, count, hlDigit, maxCount }: { x: number; y: number; count: LineCount; hlDigit: number; maxCount: 2 | 3 }) {
   return (
     <g className="line-count">
-      <rect x={x + 3} y={y + 3} width={SIZE - 6} height={SIZE - 6} rx={8} className="line-count-cell" />
-      {/* only a digit tinted by the selected count limit is ringed */}
-      {countClass(count.get(hlDigit) ?? 0, maxCount) && (
-        <rect x={x + candX(hlDigit) - 11} y={y + candY(hlDigit) - 19} width={22} height={25} rx={5}
-          className="line-count-ring" />
+      {count.size > 0 && !hlDigit && (
+        <rect x={x + 3} y={y + 3} width={SIZE - 6} height={SIZE - 6} rx={8} className="line-count-cell" />
       )}
-      {[...count].map(([d, n]) => (
+      {[...count].filter(([d]) => !hlDigit || d === hlDigit).map(([d, n]) => (
         <text key={d} x={x + candX(d)} y={y + candY(d)} textAnchor="middle" fontSize={GRID_SIZE}
           className={countClass(n, maxCount)} fontWeight={countClass(n, maxCount) ? 700 : 400}>
           {d}
@@ -211,7 +208,7 @@ function LineCountCell({ x, y, count, hlDigit, maxCount }: { x: number; y: numbe
   );
 }
 
-/** the strips; the digit being tracked (hlDigit) is ringed where it is tinted */
+/** The strips show only the tracked digit while a digit is focused. */
 function LineCountStrips({ rows, cols, hlDigit, maxCount }: { rows: LineCount[]; cols: LineCount[]; hlDigit: number; maxCount: 2 | 3 }) {
   const edge = M + 9 * SIZE;
   const sep = edge + COUNT_GAP / 2;

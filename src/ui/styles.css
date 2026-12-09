@@ -5536,16 +5536,6 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
 .board .line-count text {
   fill: var(--cand);
 }
-/* the digit being tracked, ringed where it is tinted (1 to 3 places left) */
-.board .line-count-ring {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.8;
-}
-:root[data-theme='light'] .board .line-count-ring,
-:root[data-theme='rose'] .board .line-count-ring {
-  stroke: #1d2330;
-}
 .board .line-count text.line-count-1 { fill: #ff6fae; }
 .board .line-count text.line-count-2 { fill: #5aa9ff; }
 .board .line-count text.line-count-3 { fill: #ffe68a; }
