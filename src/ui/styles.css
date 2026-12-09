@@ -5881,7 +5881,10 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
 :root[data-theme='rose'] .board .line-count-ring {
   stroke: #1d2330;
 }
-.board .line-count text.line-count-1 { fill: #ff6fae; }
+.board .line-count text.line-count-1,
+.board text.box-single { fill: #ff6fae; }
+:root[data-theme='light'] .board text.box-single,
+:root[data-theme='rose'] .board text.box-single { fill: #d42a78; }
 .board .line-count text.line-count-2 { fill: #5aa9ff; }
 .board .line-count text.line-count-3 { fill: #ffe68a; }
 :root[data-theme='light'] .board .line-count text.line-count-1,

@@ -715,6 +715,23 @@ export function Grid() {
     [highlightBoxCandidates, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]
   );
 
+  // with Auto single on, a candidate that is the only place left for its
+  // digit in its box (what a number press would fill) is tinted as a
+  // line's single is in the count strips (line-count-1)
+  const autoSingle = useSettings((s) => s.relaxEnabled && s.relaxAutoSingle);
+  const boxSingles = React.useMemo(() => {
+    const out = new Map<number, number>();
+    if (!autoSingle || !canonical || (showHint && chain === null)) return out;
+    for (const box of UNITS.slice(18)) {
+      for (let d = 1; d <= 9; d++) {
+        if (box.some((i) => canonical.values[i] === d)) continue;
+        const possible = box.filter((i) => !canonical.values[i] && (canonical.cands[i] & bit(d)));
+        if (possible.length === 1) out.set(possible[0], (out.get(possible[0]) ?? 0) | bit(d));
+      }
+    }
+    return out;
+  }, [autoSingle, canonical, showHint, chain]);
+
   // the tenth row and column: each line's missing digits, by how many
   // places are left for them (src/state/lineCounts.ts)
   const counts = React.useMemo(
@@ -1281,6 +1298,7 @@ export function Grid() {
           const y = M + Math.floor(i / 9) * SIZE;
           const marks = hintMarks.get(i);
           const boxMask = boxHighlights.get(i) ?? 0;
+          const singleMask = boxSingles.get(i) ?? 0;
           // with auto candidates on, the engine's candidates, and every
           // digit a hint marks besides (a mark with no digit says nothing)
           const candDisplay =
@@ -1358,7 +1376,8 @@ export function Grid() {
                       y={y + candY(d)}
                       textAnchor="middle"
                       fontSize={23}
-                      fontWeight={marks?.has(d) ? 700 : (d === hlDigit || (boxMask & bit(d)) !== 0) ? 700 : pairs.has(i) ? 600 : 400}
+                      className={!marks?.has(d) && (singleMask & bit(d)) ? 'box-single' : undefined}
+                      fontWeight={marks?.has(d) ? 700 : (d === hlDigit || ((boxMask | singleMask) & bit(d)) !== 0) ? 700 : pairs.has(i) ? 600 : 400}
                       fill={
                         marks?.has(d)
                           ? hintTextFill(marks.get(d)!)
