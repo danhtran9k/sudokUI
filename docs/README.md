@@ -78,6 +78,8 @@ not from a chat. Where two disagree, the newer one wins, and should be fixed.
 
 ## The engine and the content
 
+- [relax-mode-tracking.md](relax-mode-tracking.md): work on `feat/relax-mode`:
+  auto singles, candidate review, row/column counts, display decisions and checks.
 - [architecture.md](architecture.md): how the app is put together; the
   rule that one page of the app plays at a time (every other open tab or
   window is a view behind a cover with Play here, writing nothing); and
