@@ -55,6 +55,19 @@ describe('Relax: only visible single-candidate cells', () => {
     expect(game().assisted).toBe(true);
   });
 
+  it('shows candidates when Relax switches them on, and preserves an existing hidden display', () => {
+    useSettings.getState().set({ hideMarks: true });
+    useGame.setState({ autoCandidates: false });
+    game().setRelaxEnabled(true);
+    expect(useSettings.getState().hideMarks).toBe(false);
+    expect(game().autoCandidates).toBe(true);
+    useSettings.getState().set({ hideMarks: true });
+    game().setRelaxEnabled(false);
+    game().setRelaxEnabled(true);
+    expect(useSettings.getState().hideMarks).toBe(true);
+    useSettings.getState().set({ hideMarks: false });
+  });
+
   it('fills one cell per 500 ms, only when its displayed list has one candidate; Undo restores the batch', async () => {
     game().setRelaxEnabled(true);
     fill(5);

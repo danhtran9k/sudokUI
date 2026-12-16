@@ -85,7 +85,7 @@ const frames = (html: string) => html.match(/<rect [^>]*fill="none" stroke="var\
 
 describe('Hide marks on the board', () => {
   it('draws no pencil mark of any layout, no frame and no ring, and erases nothing: off again, the board is drawn as it was', () => {
-    for (const more of [{}, { keepCorners: true }, { highlightBivalue: true }, { frameHighlights: false }])
+    for (const more of [{}, { keepCorners: true }, { highlightBivalue: true }, { frameHighlights: false }, { highlightBoxCandidates: true, boxCandidateCount: 4 }, { highlightBoxCandidates: true, boxCandidateCount: 4, keepCorners: true }])
       for (const select of [null, given(2), given(7)]) {
         const game = { selection: select === null ? [] : [select], markContract: 'exhaustive' };
         const shown = markup(MARKED, { ...more, hideMarks: false }, game);
@@ -157,6 +157,32 @@ describe('Hide marks on the board', () => {
     expect(bare).not.toMatch(/class="(cc|ce|cl|ck|cd)"/);
     // and off, the picture is as it was before the setting came
     expect(positionSvg({ cells: MARKED, autoCandidates: false, hideMarks: false })).toBe(positionSvg({ cells: MARKED, autoCandidates: false }));
+  });
+
+  it('keeps corner and centre positions while box highlights colour both layouts', () => {
+    const cells = MARKED.map((c, i) => ({ ...c, corner: i < 2 ? bitsOf([4]) : 0, center: i < 2 ? bitsOf([7]) : 0 }));
+    for (const keepCorners of [false, true]) {
+      const settings = { keepCorners, hideMarks: false, boxCandidateCount: 2 };
+      const plain = markup(cells, { ...settings, highlightBoxCandidates: false });
+      const lit = markup(cells, { ...settings, highlightBoxCandidates: true });
+      const positions = (html: string) => small(html).map(({ weight, ...text }) => text);
+      expect(positions(lit)).toEqual(positions(plain));
+      expect(lit).toMatch(/<text [^>]*fill="var\(--accent\)"[^>]*>4<\/text>/);
+      expect(lit).toMatch(/<tspan [^>]*fill="var\(--accent\)"[^>]*>7<\/tspan>/);
+    }
+  });
+
+  it('draws the Relax animation wrapper and gradient only while a cell animates', () => {
+    const idle = markup(MARKED, {}, { relaxAnimation: null });
+    expect(idle).not.toContain('relax-gradient');
+    for (const phase of ['fade', 'reveal']) {
+      const html = markup(MARKED, {}, { relaxAnimation: { cell: EMPTY[0], phase, ms: 250 } });
+      expect(html).toContain(`class="relax-${phase}"`);
+      expect(html).toContain('animation-duration:250ms');
+      expect(html).toContain('id="relax-gradient"');
+      expect(html).toContain('class="relax-glow"');
+    }
+    useGame.setState({ relaxAnimation: null });
   });
 
   it('says so to a screen reader: a cell’s marks are not read out while they are hidden', () => {

@@ -1374,6 +1374,7 @@ export function Grid() {
           const marks = hintMarks.get(i);
           const boxMask = boxHighlights.get(i) ?? 0;
           const singleMask = boxSingles.get(i) ?? 0;
+          const Animation = relaxAnimation?.cell === i ? 'g' : React.Fragment;
           // with auto candidates on, the engine's candidates, and every
           // digit a hint marks besides (a mark with no digit says nothing).
           // "Hide marks" takes the candidates and the player's own marks
@@ -1388,11 +1389,11 @@ export function Grid() {
                 <rect className="relax-glow" x={x + 4} y={y + 4} width={SIZE - 8} height={SIZE - 8}
                   rx={9} fill="none" stroke="url(#relax-gradient)" strokeWidth={3} pointerEvents="none" />
               )}
-              <g key={cell.value ? 'value' : 'candidates'}
-                className={relaxAnimation?.cell === i ? `relax-${relaxAnimation.phase}` : undefined}
-                style={relaxAnimation?.cell === i ? {
-                  animationDuration: `${relaxAnimation.ms}ms`
-                } : undefined}>
+              <Animation key={cell.value ? 'value' : 'candidates'}
+                {...(relaxAnimation?.cell === i ? {
+                  className: `relax-${relaxAnimation.phase}`,
+                  style: { animationDuration: `${relaxAnimation.ms}ms` }
+                } : {})}>
               {cell.value > 0 ? (
                 <>
                   {/* a repeated digit is red and underlined: the line says it
@@ -1470,7 +1471,7 @@ export function Grid() {
               ) : autoCandidates ? null /* every candidate struck: an empty cell, as the status says; the player's own marks stay hidden */ : (
                 renderMarks(hideMarks ? NO_MARKS : cell, x, y, marks, hlDigit, frameHighlights, pairs.has(i), promoted.has(i), keepCorners, boxMask)
               )}
-              </g>
+              </Animation>
             </g>
           );
         })
@@ -1545,7 +1546,7 @@ export function Grid() {
         aria-label={t('Sudoku board. Arrow keys move between cells, digits enter, Backspace erases.')}
         aria-describedby="board-status"
       >
-        <defs>
+        {relaxAnimation && <defs>
           <linearGradient id="relax-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#59d9ff" />
             <stop offset="50%" stopColor="#ad85ff" />
@@ -1553,7 +1554,7 @@ export function Grid() {
             <animateTransform attributeName="gradientTransform" type="rotate"
               from="0 .5 .5" to="360 .5 .5" dur="1.2s" repeatCount="indefinite" />
           </linearGradient>
-        </defs>
+        </defs>}
         {/* cell layers */}
         {cells.map((cell, i) => {
           const x = M + (i % 9) * SIZE;

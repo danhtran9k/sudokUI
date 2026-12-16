@@ -16,6 +16,7 @@ import {
   bit,
   digitsOf,
   PEERS,
+  UNITS,
   sees,
   cellName
 } from '../engine/board';
@@ -1999,15 +2000,6 @@ export const useGame = create<GameStore>()(
         if (!resting(get())) set({ activeColor, mode: 'color' });
       },
 
-      // While a digit is armed, the number keys choose the armed digit:
-      // the armed one again puts it down and another arms that one, with
-      // or without a selection, and nothing goes into the cells, which take
-      // the armed digit from a tap (Grid.tsx). A tap on a cell selects it,
-      // so a key that entered into the selection here could never put the
-      // digit down again on a phone, which has no Escape: every tap on the
-      // armed key would toggle the digit in the cell, a hold would put a
-      // corner mark in, and a tap on the cell enters the digit rather than
-      // letting go of it (the owner's report of 4 November 2026)
       setRelaxEnabled: (enabled) => {
         useSettings.getState().set({ relaxEnabled: enabled });
         if (!enabled) {
@@ -2021,6 +2013,7 @@ export const useGame = create<GameStore>()(
           // Relax opts into machine candidates directly, with no assist or
           // mark-contract question. Keep known candidate-list eliminations.
           autoOn(cells, s.markContract);
+          showMarks();
           set({ cells, autoCandidates: true, assisted: true, pendingAssist: null,
             contractPrompt: false, hint: null, hintStage: 'hidden',
             history: [...s.history, snap(s)], future: [] });
@@ -2104,6 +2097,15 @@ export const useGame = create<GameStore>()(
         }
       },
 
+      // While a digit is armed, the number keys choose the armed digit:
+      // the armed one again puts it down and another arms that one, with
+      // or without a selection, and nothing goes into the cells, which take
+      // the armed digit from a tap (Grid.tsx). A tap on a cell selects it,
+      // so a key that entered into the selection here could never put the
+      // digit down again on a phone, which has no Escape: every tap on the
+      // armed key would toggle the digit in the cell, a hold would put a
+      // corner mark in, and a tap on the cell enters the digit rather than
+      // letting go of it (the owner's report of 4 November 2026)
       numberKey: (digit, via) => {
         const s = get();
         if (s.won || s.paused || s.relaxAnimation) return;

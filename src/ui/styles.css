@@ -1879,6 +1879,8 @@ html .assist-zone .zone-note.gone {
 }
 
 .box-candidate-option label {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 8px;
