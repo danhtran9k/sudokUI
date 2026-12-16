@@ -1,6 +1,6 @@
 # Tracking: feat/relax-mode
 
-Cập nhật: 09/12/2026. Note theo dõi phạm vi, quyết định và kiểm tra của branch.
+Cập nhật: 16/12/2026. Note theo dõi phạm vi, quyết định và kiểm tra của branch.
 Khi tiếp tục công việc trên branch, cập nhật các mục tương ứng bên dưới.
 
 ## Mốc branch
@@ -12,7 +12,7 @@ Khi tiếp tục công việc trên branch, cập nhật các mục tương ứn
 
 ## Đã triển khai
 
-- [x] Thêm nhóm tùy chọn bên dưới bàn chơi, ẩn trong chế độ nhập puzzle tùy chỉnh.
+- [x] Thêm nhóm tùy chọn sau cụm điều khiển, ẩn trong chế độ nhập puzzle tùy chỉnh.
 - [x] Highlight candidate có từ 2 đến ngưỡng 2/3/4 vị trí trong box. Đọc auto candidate hoặc cả corner/center mark khi dùng ghi chú thủ công.
 - [x] Thêm tùy chọn focus candidate khi review một số hoặc dựng chain; làm dịu các số đã nhập để dễ nhìn candidate.
 - [x] Auto count row/col: thêm dải số còn thiếu ở bên phải và phía dưới bàn, tính số vị trí cho từng candidate trong hàng/cột.
@@ -38,7 +38,7 @@ Khi tiếp tục công việc trên branch, cập nhật các mục tương ứn
 | Auto single, Undo và hủy đợt tự điền | `src/state/gameStore.ts` |
 | Giới hạn và chia thời gian hiệu ứng | `src/config/relax.ts` |
 | Cấu hình và mặc định | `src/state/settings.ts` |
-| Nhóm tùy chọn dưới bàn | `src/ui/BoxCandidateOption.tsx`, `src/ui/App.tsx` |
+| Nhóm tùy chọn sau cụm điều khiển | `src/ui/BoxCandidateOption.tsx`, `src/ui/App.tsx` |
 | Highlight candidate theo box | `src/state/boxCandidates.ts` |
 | Tính candidate theo hàng/cột | `src/state/lineCounts.ts` |
 | Vẽ bàn, dải auto count và hiệu ứng | `src/ui/Grid.tsx`, `src/ui/styles.css` |
@@ -53,3 +53,13 @@ Khi tiếp tục công việc trên branch, cập nhật các mục tương ứn
 
 Các mục chưa đánh dấu là kiểm tra chưa ghi nhận thực hiện, không phải lỗi đã xác nhận.
 Chưa có yêu cầu tính năng tiếp theo sau chỉnh sửa auto count ngày 09/12/2026.
+
+## Rebase ngày 16/12/2026
+
+- Branch `leave-as-is` được rebase lên `oxx/main` tại `4e0c68f`.
+- Giữ nguồn bấm số (`via`) của main cùng luồng Relax; giữ bố trí corner marks và Hide marks cùng highlight theo box.
+- Relax bật auto candidates thì hiện marks như thao tác bật candidates thông thường; nếu candidates đã bật, giữ lựa chọn ẩn marks hiện có.
+- Chỉ thêm wrapper và gradient khi có animation, giữ markup cũ khi bàn đứng yên.
+- Nhóm tùy chọn chuyển xuống sau cụm điều khiển để không đẩy thông báo ẩn marks và bàn phím khỏi vị trí; nhãn xuống dòng trên màn hình hẹp.
+- Build và toàn bộ unit test pass trên Node 22.24.0: 2.756 pass, 3 expected fail, 18 skipped.
+- Sau chỉnh bố cục: 74 test trọng tâm và 31 test Playwright (Relax, Hide marks, Digit guard) pass; typecheck pass.

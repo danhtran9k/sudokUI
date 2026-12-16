@@ -1542,7 +1542,6 @@ export default function App() {
         >
           <div className="board-col">
             <Grid cursor={selection === keySelection && selection.length > 1 ? selection[selection.length - 1] : undefined} />
-            {!custom && <BoxCandidateOption />}
             <SetTracker />
             {/* "Hide marks" is on: said under the board, so a board without
                 a mark is never a puzzle to the player. It takes no room
@@ -1604,6 +1603,7 @@ export default function App() {
                 onScan={info && !custom ? () => setDialog('scan') : undefined}
               />
             </div>
+            {!custom && <BoxCandidateOption />}
             {/* a practice puzzle's bar: what there is to do, and whether it
                 is done, in sight at every moment (docs/technique-stats.md,
                 "The practice bar"). Before the find the goal, in words no
