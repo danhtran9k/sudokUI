@@ -12,7 +12,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 import { bivaluePairs } from '../state/bivalue';
-import { boxCandidateHighlights } from '../state/boxCandidates';
+import { boxCandidateHighlights, boxPointings } from '../state/boxCandidates';
 import { lineCandidateHighlights, lineCounts } from '../state/lineCounts';
 import type { LineCount } from '../state/lineCounts';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
@@ -836,6 +836,16 @@ export function Grid({ cursor }: { cursor?: number }) {
     return out;
   }, [highlightBoxCandidates, lineHighlight, showLineCounts, lineCountMax, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]);
 
+  // with the box highlight on, the candidates of a box digit that points
+  // (src/state/boxCandidates.ts boxPointings), underlined in the pink of a
+  // claim in the count strips
+  const pointings = React.useMemo(
+    () => highlightBoxCandidates && (!showHint || chain !== null)
+      ? boxPointings(cells, autoCandidates, boxCandidateCount, canonical ?? undefined)
+      : new Map<number, number>(),
+    [highlightBoxCandidates, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]
+  );
+
   // with Auto single on, a candidate that is the only place left for its
   // digit in its box (what a number press would fill) is tinted as a
   // line's single is in the count strips (line-count-1)
@@ -1433,6 +1443,7 @@ export function Grid({ cursor }: { cursor?: number }) {
           const marks = hintMarks.get(i);
           const boxMask = boxHighlights.get(i) ?? 0;
           const singleMask = boxSingles.get(i) ?? 0;
+          const pointMask = pointings.get(i) ?? 0;
           const Animation = relaxAnimation?.cell === i ? 'g' : React.Fragment;
           // with auto candidates on, the engine's candidates, and every
           // digit a hint marks besides (a mark with no digit says nothing).
@@ -1526,6 +1537,10 @@ export function Grid({ cursor }: { cursor?: number }) {
                     >
                       {d}
                     </text>
+                    {!marks?.has(d) && (pointMask & bit(d)) !== 0 && (
+                      <rect x={x + candX(d) - 6} y={y + candY(d) + 3} width={12} height={2.5} rx={1}
+                        className="claim-mark" />
+                    )}
                   </React.Fragment>
                 ))
               ) : autoCandidates ? null /* every candidate struck: an empty cell, as the status says; the player's own marks stay hidden */ : (
