@@ -10379,3 +10379,9 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
 :root[data-theme='rose'] .board .line-count text.line-count-2 { fill: #2163c4; }
 :root[data-theme='light'] .board .line-count text.line-count-3,
 :root[data-theme='rose'] .board .line-count text.line-count-3 { fill: #c9a514; }
+/* a digit whose places in the line all sit in one box that still has it
+   elsewhere: a Claiming waits there (lineCounts.ts). Its count colour stays,
+   underlined in the pink of an auto single */
+.board .line-count rect.line-count-claim { fill: #ff6fae; }
+:root[data-theme='light'] .board .line-count rect.line-count-claim,
+:root[data-theme='rose'] .board .line-count rect.line-count-claim { fill: #d42a78; }

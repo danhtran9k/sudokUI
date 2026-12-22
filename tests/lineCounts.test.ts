@@ -25,6 +25,28 @@ describe('row and column counts', () => {
     expect(rows[1].size).toBe(9);
   });
 
+  it('marks a digit that claims: its places in one box that has it elsewhere', () => {
+    const cells = blank();
+    // row 2 (index 1): 5 only at r2c4 and r2c6, both in box 2
+    cells[9 + 3].corner = bit(5) | bit(7);
+    cells[9 + 5].corner = bit(5);
+    cells[9 + 0].corner = bit(1);
+    // 7 only at r2c4 and r2c8: two boxes, no claim
+    cells[9 + 7].corner = bit(7);
+    // box 2 has 5 outside row 2 at r1c5
+    cells[4].corner = bit(5);
+    const { rows, rowClaims } = lineCounts(cells, false, undefined, 2);
+    expect(rows[1].get(5)).toBe(2);
+    expect(rowClaims[1].has(5)).toBe(true);
+    expect(rowClaims[1].has(7)).toBe(false);
+    // nothing left to take: no claim
+    cells[4].corner = 0;
+    expect(lineCounts(cells, false, undefined, 2).rowClaims[1].has(5)).toBe(false);
+    // another count than the filter: no claim
+    cells[4].corner = bit(5);
+    expect(lineCounts(cells, false, undefined, 3).rowClaims[1].has(5)).toBe(false);
+  });
+
   it('reads the auto candidates when they are on', () => {
     const cells = blank();
     for (let c = 0; c < 7; c++) cells[c].value = c + 1;

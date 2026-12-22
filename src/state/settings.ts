@@ -282,10 +282,11 @@ interface Settings extends ThemeState, Appearance {
   highlightBoxCandidates: boolean;
   boxCandidateCount: 2 | 3 | 4;
   /** a tenth row and column beside the board list each row's and column's
-   *  missing digits, pink with 1 place left for them, blue with 2, yellow with 3
-   *  (src/state/lineCounts.ts) */
+   *  missing digits with 1 place left for them (pink) and those with exactly
+   *  lineCountMax places (blue for 2, yellow for 3) (src/state/lineCounts.ts) */
   lineCounts: boolean;
-  /** highest candidate count tinted in the row/column strips */
+  /** the candidate count shown in the row/column strips beside 1: only digits
+   *  whose line has 1 place or exactly this many places left appear */
   lineCountMax: 2 | 3;
   /** two palette colours are two sets of cells, and a line under the board
    *  counts them, says what each still needs and whether they must hold the

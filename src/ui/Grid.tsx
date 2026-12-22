@@ -202,10 +202,12 @@ function bandRect(unit: number, within?: number): { x: number; y: number; w: num
 /** the space between the board and its count strips, a separator line in its middle */
 const COUNT_GAP = 28;
 
-/** a missing digit's tint by how many places its line has left for it: pink for 1, blue for 2, yellow for 3 */
-const countClass = (n: number, maxCount: 2 | 3) => (n >= 1 && n <= maxCount ? `line-count-${n}` : undefined);
+/** a missing digit's tint by how many places its line has left for it: pink
+ *  for 1 (always shown), and the filter's own count (blue for 2, yellow for 3);
+ *  any other digit is not shown */
+const countClass = (n: number, maxCount: 2 | 3) => (n === 1 || n === maxCount ? `line-count-${n}` : undefined);
 
-function LineCountCell({ x, y, count, hlDigit, maxCount }: { x: number; y: number; count: LineCount; hlDigit: number; maxCount: 2 | 3 }) {
+function LineCountCell({ x, y, count, claims, hlDigit, maxCount }: { x: number; y: number; count: LineCount; claims: Set<number>; hlDigit: number; maxCount: 2 | 3 }) {
   return (
     <g className="line-count">
       <rect x={x + 3} y={y + 3} width={SIZE - 6} height={SIZE - 6} rx={8} className="line-count-cell" />
@@ -214,18 +216,28 @@ function LineCountCell({ x, y, count, hlDigit, maxCount }: { x: number; y: numbe
         <rect x={x + candX(hlDigit) - 11} y={y + candY(hlDigit) - 19} width={22} height={25} rx={5}
           className="line-count-ring" />
       )}
-      {[...count].map(([d, n]) => (
-        <text key={d} x={x + candX(d)} y={y + candY(d)} textAnchor="middle" fontSize={GRID_SIZE}
-          className={countClass(n, maxCount)} fontWeight={countClass(n, maxCount) ? 700 : 400}>
-          {d}
-        </text>
+      {[...count].filter(([, n]) => countClass(n, maxCount)).map(([d, n]) => (
+        <React.Fragment key={d}>
+          <text x={x + candX(d)} y={y + candY(d)} textAnchor="middle" fontSize={GRID_SIZE}
+            className={countClass(n, maxCount)} fontWeight={700}>
+            {d}
+          </text>
+          {/* a claim's underline, drawn as a bar: SVG text takes its
+              decoration in the text's own fill, not text-decoration-color */}
+          {claims.has(d) && (
+            <rect x={x + candX(d) - 7} y={y + candY(d) + 3} width={14} height={2.5} rx={1}
+              className="line-count-claim" />
+          )}
+        </React.Fragment>
       ))}
     </g>
   );
 }
 
 /** the strips; the digit being tracked (hlDigit) is ringed where it is tinted */
-function LineCountStrips({ rows, cols, hlDigit, maxCount }: { rows: LineCount[]; cols: LineCount[]; hlDigit: number; maxCount: 2 | 3 }) {
+function LineCountStrips({ rows, cols, rowClaims, colClaims, hlDigit, maxCount }: {
+  rows: LineCount[]; cols: LineCount[]; rowClaims: Set<number>[]; colClaims: Set<number>[]; hlDigit: number; maxCount: 2 | 3;
+}) {
   const edge = M + 9 * SIZE;
   const sep = edge + COUNT_GAP / 2;
   const start = edge + COUNT_GAP;
@@ -233,8 +245,8 @@ function LineCountStrips({ rows, cols, hlDigit, maxCount }: { rows: LineCount[];
     <g className="line-counts" aria-hidden="true">
       <line x1={sep} y1={M} x2={sep} y2={edge} className="line-count-sep" />
       <line x1={M} y1={sep} x2={edge} y2={sep} className="line-count-sep" />
-      {rows.map((count, r) => <LineCountCell key={`r${r}`} x={start} y={M + r * SIZE} count={count} hlDigit={hlDigit} maxCount={maxCount} />)}
-      {cols.map((count, c) => <LineCountCell key={`c${c}`} x={M + c * SIZE} y={start} count={count} hlDigit={hlDigit} maxCount={maxCount} />)}
+      {rows.map((count, r) => <LineCountCell key={`r${r}`} x={start} y={M + r * SIZE} count={count} claims={rowClaims[r]} hlDigit={hlDigit} maxCount={maxCount} />)}
+      {cols.map((count, c) => <LineCountCell key={`c${c}`} x={M + c * SIZE} y={start} count={count} claims={colClaims[c]} hlDigit={hlDigit} maxCount={maxCount} />)}
     </g>
   );
 }
@@ -839,8 +851,8 @@ export function Grid({ cursor }: { cursor?: number }) {
   // the tenth row and column: each line's missing digits, by how many
   // places are left for them (src/state/lineCounts.ts)
   const counts = React.useMemo(
-    () => (showLineCounts ? lineCounts(cells, autoCandidates, canonical ?? undefined) : null),
-    [showLineCounts, cells, autoCandidates, canonical]
+    () => (showLineCounts ? lineCounts(cells, autoCandidates, canonical ?? undefined, lineCountMax) : null),
+    [showLineCounts, cells, autoCandidates, canonical, lineCountMax]
   );
   const VB = SIZE * 9 + M * 2 + (counts ? COUNT_GAP + SIZE : 0);
 
@@ -1899,7 +1911,7 @@ export function Grid({ cursor }: { cursor?: number }) {
         {content}
 
         {/* the tenth row and column: what each line still misses */}
-        {counts && (!paused || won) && <LineCountStrips rows={counts.rows} cols={counts.cols} hlDigit={hlDigit} maxCount={lineCountMax} />}
+        {counts && (!paused || won) && <LineCountStrips rows={counts.rows} cols={counts.cols} rowClaims={counts.rowClaims} colClaims={counts.colClaims} hlDigit={hlDigit} maxCount={lineCountMax} />}
 
         {/* the bar over a removed candidate's digit (G3): drawn above the
             digit, the one sign every reader knows for "not this" */}
