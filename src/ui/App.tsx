@@ -1553,6 +1553,7 @@ export default function App() {
                 {t('Marks hidden')}
               </p>
             )}
+            {!custom && <BoxCandidateOption />}
             {/* while paused, Nutella moves onto the pause card instead */}
             {showPoodle && <Poodle paused={paused && !won} />}
           </div>
@@ -1603,7 +1604,6 @@ export default function App() {
                 onScan={info && !custom ? () => setDialog('scan') : undefined}
               />
             </div>
-            {!custom && <BoxCandidateOption />}
             {/* a practice puzzle's bar: what there is to do, and whether it
                 is done, in sight at every moment (docs/technique-stats.md,
                 "The practice bar"). Before the find the goal, in words no

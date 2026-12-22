@@ -1931,6 +1931,8 @@ html .assist-zone .zone-note.gone {
 
 .board-review-options {
   width: 100%;
+  /* under the board, clear of the "Marks hidden" note that takes no room */
+  margin-top: 14px;
 }
 
 .box-candidate-option {
