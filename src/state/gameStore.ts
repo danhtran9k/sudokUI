@@ -3308,9 +3308,14 @@ export const useGame = create<GameStore>()(
         // build nothing, as no tap can
         if (!s.chain || (s.paused && !s.won)) return;
         if (s.selection.length === 1) return get().chainTap(s.selection[0], digit);
-        // nothing or several cells selected: the digit names no candidate
+        // nothing or several cells selected: the digit names no candidate,
+        // so it is armed (or put down again) as a filter, as outside the
+        // trainer: its candidates light up while the chain is built by taps
         const t = translator();
-        set({ chainNote: t('Select one cell with the arrow keys, then type one of its candidates.') });
+        set({
+          armedDigit: s.armedDigit === digit ? null : digit,
+          chainNote: t('Select one cell with the arrow keys, then type one of its candidates.')
+        });
       },
 
       chainUndo: () => {

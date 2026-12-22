@@ -84,9 +84,11 @@ describe('the chain trainer takes typed digits', () => {
     expect(g().chain!.nodes).toHaveLength(1);
   });
 
-  it('with no cell or several selected, the digit arms nothing and enters nothing: the note says how', () => {
+  it('with no cell or several selected, the digit is armed as a filter and enters nothing: the note says how', () => {
     const before = board();
     g().select([], false);
+    g().chainKey(4);
+    expect(g().armedDigit).toBe(4);
     g().chainKey(4);
     expect(g().armedDigit).toBeNull();
     g().select([R1C1, R1C3 + 1], false);
