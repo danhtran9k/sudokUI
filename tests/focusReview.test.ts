@@ -33,9 +33,9 @@ describe('candidate review focus', () => {
     expect(markup).toContain('fill="var(--accent)"');
   });
 
-  it('keeps normal entered colours when disabled or no digit is selected', () => {
+  it('keeps normal entered colours only when disabled', () => {
     expect(enteredDigit(render(false, [1]))).toContain('fill="var(--entered)"');
-    expect(enteredDigit(render(true, []))).toContain('fill="var(--entered)"');
+    expect(enteredDigit(render(true, []))).toContain('fill="var(--cand)"');
   });
 
   it('also focuses candidates for number-first review', () => {
@@ -50,8 +50,8 @@ describe('candidate review focus', () => {
     }
   });
 
-  it('keeps chain focus opt-in and restores entered colours after leaving the chain', () => {
+  it('keeps the candidate colour opt-in, with or without a chain', () => {
     expect(enteredDigit(render(false, [], null, EMPTY_CHAIN))).toContain('fill="var(--entered)"');
-    expect(enteredDigit(render(true, []))).toContain('fill="var(--entered)"');
+    expect(enteredDigit(render(true, []))).toContain('fill="var(--cand)"');
   });
 });

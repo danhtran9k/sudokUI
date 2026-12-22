@@ -277,7 +277,7 @@ interface Settings extends ThemeState, Appearance {
    *  never of the solution, so it never counts as help; under marks not
    *  declared complete it reads the centre marks alone (src/state/bivalue.ts) */
   highlightBivalue: boolean;
-  /** quiet entered digits while reviewing a digit’s candidates or building a chain */
+  /** entered digits always drawn in the quiet candidate colour (givens keep theirs) */
   focusCandidatesOnReview: boolean;
   highlightBoxCandidates: boolean;
   boxCandidateCount: 2 | 3 | 4;

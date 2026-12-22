@@ -45,7 +45,7 @@ const ui: Dictionary = {
   "About themes": "Om temaer",
   "Show rating gauge": "Vis måler for vanskelighetsgrad",
   "Appears after the rating when there is room": "Vises etter vanskelighetsgraden når det er plass",
-  "Focus candidates while reviewing or building chains": "Fremhev kandidater når du gjennomgår eller bygger kjeder",
+  "Show entered digits in candidate colour": "Vis innførte sifre i kandidatfargen",
   "Auto single box/cell": "Auto-singel boks/rute",
   "Highlight candidate positions in boxes": "Fremhev kandidatplasser i boksene",
   "Candidate positions per box": "Kandidatplasser per boks",

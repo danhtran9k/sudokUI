@@ -42,7 +42,7 @@ const ui: Dictionary = {
   "About themes": "Acerca de los temas",
   "Show rating gauge": "Mostrar el indicador de dificultad",
   "Appears after the rating when there is room": "Aparece tras la dificultad si hay espacio",
-  "Focus candidates while reviewing or building chains": "Resaltar candidatos al revisar o construir cadenas",
+  "Show entered digits in candidate colour": "Mostrar las cifras introducidas en el color de los candidatos",
   "Auto single box/cell": "Único automático caja/celda",
   "Highlight candidate positions in boxes": "Resaltar posiciones de candidatos en las cajas",
   "Candidate positions per box": "Posiciones de candidatos por caja",

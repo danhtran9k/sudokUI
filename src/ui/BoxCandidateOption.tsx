@@ -83,7 +83,7 @@ export function BoxCandidateOption() {
         <label>
           <input type="checkbox" checked={focusCandidatesOnReview}
             onChange={(e) => useSettings.getState().set({ focusCandidatesOnReview: e.target.checked })} />
-          {t('Focus candidates while reviewing or building chains')}
+          {t('Show entered digits in candidate colour')}
         </label>
       </div>
       <div className="box-candidate-option">

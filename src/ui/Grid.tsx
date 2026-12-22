@@ -889,7 +889,8 @@ export function Grid({ cursor }: { cursor?: number }) {
   // placed digit, or the hold/double-click select-all gesture): its pencil
   // occurrences light up too, wherever the player has actually marked them
   const hlDigit = trackDigits && selectedValues.size === 1 ? [...selectedValues][0] : 0;
-  const focusReview = focusCandidatesOnReview && (hlDigit !== 0 || chain !== null);
+  // the option on: entered digits always take the quiet candidate colour
+  const focusReview = focusCandidatesOnReview;
   const peerSet = new Set<number>();
   if (highlightPeers && selection.length === 1 && !showHint) {
     const i = selection[0];
