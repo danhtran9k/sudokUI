@@ -1960,6 +1960,40 @@ html .assist-zone .zone-note.gone {
   flex-shrink: 0;
 }
 
+/* Auto count's own Highlight choice, left of its count */
+.line-count-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.box-candidate-option .line-count-highlight {
+  gap: 6px;
+  font-size: 12px;
+}
+.line-count-highlight select {
+  height: 22px;
+  margin: -2px 0;
+  padding: 0 4px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.line-count-highlight select option {
+  background: var(--panel);
+  color: var(--text);
+}
+.line-count-highlight:has(select:disabled),
+.line-count-highlight select:disabled {
+  cursor: default;
+}
+.line-count-highlight:has(select:disabled) {
+  opacity: 0.5;
+}
+
 .box-candidate-stepper {
   display: flex;
   flex-shrink: 0;

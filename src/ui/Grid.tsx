@@ -13,7 +13,7 @@ import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 import { bivaluePairs } from '../state/bivalue';
 import { boxCandidateHighlights } from '../state/boxCandidates';
-import { lineCounts } from '../state/lineCounts';
+import { lineCandidateHighlights, lineCounts } from '../state/lineCounts';
 import type { LineCount } from '../state/lineCounts';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
 import { walkFrames, drawnLinks } from '../engine/hintFrames';
@@ -743,6 +743,7 @@ export function Grid({ cursor }: { cursor?: number }) {
     focusCandidatesOnReview,
     highlightBoxCandidates,
     boxCandidateCount,
+    lineHighlight,
     lineCounts: showLineCounts,
     lineCountMax,
     digitTints,
@@ -824,12 +825,16 @@ export function Grid({ cursor }: { cursor?: number }) {
     [highlightBivalue, showHint, hideMarks, cells, autoCandidates, markContract, canonical]
   );
 
-  const boxHighlights = React.useMemo(
-    () => highlightBoxCandidates && (!showHint || chain !== null)
-      ? boxCandidateHighlights(cells, autoCandidates, boxCandidateCount, canonical ?? undefined)
-      : new Map<number, number>(),
-    [highlightBoxCandidates, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]
-  );
+  // the box candidate highlight, and the row/column one beside Auto count,
+  // drawn alike: one mask per cell
+  const boxHighlights = React.useMemo(() => {
+    const out = new Map<number, number>();
+    if (showHint && chain === null) return out;
+    const add = (m: Map<number, number>) => m.forEach((mask, i) => out.set(i, (out.get(i) ?? 0) | mask));
+    if (highlightBoxCandidates) add(boxCandidateHighlights(cells, autoCandidates, boxCandidateCount, canonical ?? undefined));
+    if (showLineCounts && lineHighlight !== 'none') add(lineCandidateHighlights(cells, autoCandidates, lineCountMax, lineHighlight, canonical ?? undefined));
+    return out;
+  }, [highlightBoxCandidates, lineHighlight, showLineCounts, lineCountMax, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]);
 
   // with Auto single on, a candidate that is the only place left for its
   // digit in its box (what a number press would fill) is tinted as a

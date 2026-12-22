@@ -8,6 +8,23 @@ import type { Grid } from '../engine/board';
  *  or the player's own marks when auto candidates are off). */
 export type LineCount = Map<number, number>;
 
+/** Digits with exactly `count` places in a row, or in a column, by cell: the
+ *  line's version of the box candidate highlight (boxCandidates.ts), drawn
+ *  the same way. A digit already placed in the line never qualifies. */
+export function lineCandidateHighlights(cells: CellState[], auto: boolean, count: number, lines: 'row' | 'col', grid?: Grid): Map<number, number> {
+  const out = new Map<number, number>();
+  const cands = auto ? (grid ?? engineGrid(cells)).cands : null;
+  for (const line of lines === 'row' ? UNITS.slice(0, 9) : UNITS.slice(9, 18)) {
+    for (let d = 1; d <= 9; d++) {
+      if (line.some((i) => cells[i].value === d)) continue;
+      const mask = bit(d);
+      const places = line.filter((i) => !cells[i].value && ((cands ? cands[i] : cells[i].corner | cells[i].center) & mask));
+      if (places.length === count) for (const i of places) out.set(i, (out.get(i) ?? 0) | mask);
+    }
+  }
+  return out;
+}
+
 /** The counts for the nine rows and the nine columns, in that order, and with
  *  `claimAt`, the digits of each line that claim: exactly `claimAt` places in
  *  the line, all of them in one box, and that box still has the digit outside

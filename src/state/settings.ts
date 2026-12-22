@@ -288,6 +288,11 @@ interface Settings extends ThemeState, Appearance {
   /** the candidate count shown in the row/column strips beside 1: only digits
    *  whose line has 1 place or exactly this many places left appear */
   lineCountMax: 2 | 3;
+  /** with lineCounts on, tint on the board the candidates of a digit with
+   *  exactly lineCountMax places in its row, or in its column, as
+   *  highlightBoxCandidates does for boxes (src/state/lineCounts.ts
+   *  lineCandidateHighlights) */
+  lineHighlight: 'none' | 'row' | 'col';
   /** two palette colours are two sets of cells, and a line under the board
    *  counts them, says what each still needs and whether they must hold the
    *  same digits (src/engine/sets.ts, src/ui/SetTracker.tsx). A view of the
@@ -395,6 +400,7 @@ export const useSettings = create<Settings>()(
       boxCandidateCount: 2,
       lineCounts: false,
       lineCountMax: 3,
+      lineHighlight: 'none',
       setTracker: false,
       // blue and orange: keys 6 and 2 in Colour mode
       setColors: [5, 1],

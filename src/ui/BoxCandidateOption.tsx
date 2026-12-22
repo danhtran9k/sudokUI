@@ -12,6 +12,7 @@ export function BoxCandidateOption() {
   const boxCandidateCount = useSettings((s) => s.boxCandidateCount);
   const lineCounts = useSettings((s) => s.lineCounts);
   const lineCountMax = useSettings((s) => s.lineCountMax);
+  const lineHighlight = useSettings((s) => s.lineHighlight);
   const autoSingle = useSettings((s) => s.relaxEnabled && s.relaxAutoSingle);
   const relaxStepMs = useSettings((s) => clampRelaxStep(s.relaxStepMs ?? RELAX_STEP.max));
   const setStep = (ms: number) => useSettings.getState().set({ relaxStepMs: clampRelaxStep(ms) });
@@ -45,17 +46,20 @@ export function BoxCandidateOption() {
       </div>
       <div className="box-candidate-option">
         <label>
-          <input type="checkbox" checked={focusCandidatesOnReview}
-            onChange={(e) => useSettings.getState().set({ focusCandidatesOnReview: e.target.checked })} />
-          {t('Focus candidates while reviewing or building chains')}
-        </label>
-      </div>
-      <div className="box-candidate-option">
-        <label>
           <input type="checkbox" checked={lineCounts}
             onChange={(e) => useSettings.getState().set({ lineCounts: e.target.checked })} />
           {t('Auto count row/col')}
         </label>
+        <div className="line-count-controls">
+          <label className="line-count-highlight">
+            {t('Highlight')}
+            <select value={lineHighlight} disabled={!lineCounts}
+              onChange={(e) => useSettings.getState().set({ lineHighlight: e.target.value as 'none' | 'row' | 'col' })}>
+              <option value="none">{t('None')}</option>
+              <option value="row">{t('Row')}</option>
+              <option value="col">{t('Col')}</option>
+            </select>
+          </label>
         <div className="box-candidate-stepper">
           <input type="text" readOnly role="spinbutton" inputMode="none"
             aria-label={t('Auto count row/col')}
@@ -73,6 +77,14 @@ export function BoxCandidateOption() {
               onClick={() => useSettings.getState().set({ lineCountMax: 2 })}>▾</button>
           </div>
         </div>
+        </div>
+      </div>
+      <div className="box-candidate-option">
+        <label>
+          <input type="checkbox" checked={focusCandidatesOnReview}
+            onChange={(e) => useSettings.getState().set({ focusCandidatesOnReview: e.target.checked })} />
+          {t('Focus candidates while reviewing or building chains')}
+        </label>
       </div>
       <div className="box-candidate-option">
         <label>

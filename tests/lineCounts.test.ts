@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bit } from '../src/engine/board';
-import { lineCounts } from '../src/state/lineCounts';
+import { lineCandidateHighlights, lineCounts } from '../src/state/lineCounts';
 import type { CellState } from '../src/state/gameStore';
 
 const blank = (): CellState[] => Array.from({ length: 81 }, () => ({
@@ -45,6 +45,14 @@ describe('row and column counts', () => {
     // another count than the filter: no claim
     cells[4].corner = bit(5);
     expect(lineCounts(cells, false, undefined, 3).rowClaims[1].has(5)).toBe(false);
+  });
+
+  it('highlights candidates by row or by column, never both', () => {
+    const cells = blank();
+    // 5 twice in row 1 (r1c1, r1c4), and twice in column 1 (r1c1, r5c1)
+    for (const i of [0, 3, 36]) cells[i].corner = bit(5);
+    expect(lineCandidateHighlights(cells, false, 2, 'row')).toEqual(new Map([[0, bit(5)], [3, bit(5)]]));
+    expect(lineCandidateHighlights(cells, false, 2, 'col')).toEqual(new Map([[0, bit(5)], [36, bit(5)]]));
   });
 
   it('reads the auto candidates when they are on', () => {
