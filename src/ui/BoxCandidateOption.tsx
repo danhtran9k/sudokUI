@@ -54,10 +54,11 @@ export function BoxCandidateOption() {
           <label className="line-count-highlight">
             {t('Highlight')}
             <select value={lineHighlight} disabled={!lineCounts}
-              onChange={(e) => useSettings.getState().set({ lineHighlight: e.target.value as 'none' | 'row' | 'col' })}>
+              onChange={(e) => useSettings.getState().set({ lineHighlight: e.target.value as 'none' | 'row' | 'col' | 'corner' })}>
               <option value="none">{t('None')}</option>
               <option value="row">{t('Row')}</option>
               <option value="col">{t('Col')}</option>
+              <option value="corner">{t('Corner')}</option>
             </select>
           </label>
         <div className="box-candidate-stepper">

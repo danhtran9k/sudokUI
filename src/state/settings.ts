@@ -291,8 +291,9 @@ interface Settings extends ThemeState, Appearance {
   /** with lineCounts on, tint on the board the candidates of a digit with
    *  exactly lineCountMax places in its row, or in its column, as
    *  highlightBoxCandidates does for boxes (src/state/lineCounts.ts
-   *  lineCandidateHighlights) */
-  lineHighlight: 'none' | 'row' | 'col';
+   *  lineCandidateHighlights); 'corner' tints none and, once a digit is
+   *  chosen, draws its right angles in rows and columns (digitCorners) */
+  lineHighlight: 'none' | 'row' | 'col' | 'corner';
   /** two palette colours are two sets of cells, and a line under the board
    *  counts them, says what each still needs and whether they must hold the
    *  same digits (src/engine/sets.ts, src/ui/SetTracker.tsx). A view of the

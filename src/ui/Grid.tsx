@@ -13,7 +13,7 @@ import { useGame, engineGrid, CellState } from '../state/gameStore';
 import { useSettings } from '../state/settings';
 import { bivaluePairs } from '../state/bivalue';
 import { boxCandidateHighlights, boxPointings } from '../state/boxCandidates';
-import { lineCandidateHighlights, lineCounts } from '../state/lineCounts';
+import { digitCorners, lineCandidateHighlights, lineCounts } from '../state/lineCounts';
 import type { LineCount } from '../state/lineCounts';
 import { bit, digitsOf, PEERS, UNITS } from '../engine/board';
 import { walkFrames, drawnLinks } from '../engine/hintFrames';
@@ -230,6 +230,30 @@ function LineCountCell({ x, y, count, claims, hlDigit, maxCount }: { x: number; 
           )}
         </React.Fragment>
       ))}
+    </g>
+  );
+}
+
+/** the right angles of the tracked digit (src/state/lineCounts.ts digitCorners):
+ *  its two-place lines solid, the sides that leave them dashed. With auto
+ *  candidates (`digit` given) the ends are the digit's own spots; the
+ *  player's marks have no fixed spot, so there they are the cells' middles */
+function LineCorners({ strong, weak, digit }: ReturnType<typeof digitCorners> & { digit: number }) {
+  const at = (i: number): [number, number] => [
+    M + (i % 9) * SIZE + (digit ? candX(digit) : SIZE / 2),
+    M + Math.floor(i / 9) * SIZE + (digit ? candY(digit) - 7 : SIZE / 2)
+  ];
+  const side = ([a, b]: [number, number], kind: 'strong' | 'weak') => {
+    const [x1, y1] = at(a);
+    const [x2, y2] = at(b);
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const [gx, gy] = [((x2 - x1) / len) * 15, ((y2 - y1) / len) * 15];
+    return <line key={`${kind}-${a}-${b}`} x1={x1 + gx} y1={y1 + gy} x2={x2 - gx} y2={y2 - gy} className={`line-corner-${kind}`} />;
+  };
+  return (
+    <g className="line-corners" pointerEvents="none">
+      {weak.map((p) => side(p, 'weak'))}
+      {strong.map((p) => side(p, 'strong'))}
     </g>
   );
 }
@@ -832,7 +856,7 @@ export function Grid({ cursor }: { cursor?: number }) {
     if (showHint && chain === null) return out;
     const add = (m: Map<number, number>) => m.forEach((mask, i) => out.set(i, (out.get(i) ?? 0) | mask));
     if (highlightBoxCandidates) add(boxCandidateHighlights(cells, autoCandidates, boxCandidateCount, canonical ?? undefined));
-    if (showLineCounts && lineHighlight !== 'none') add(lineCandidateHighlights(cells, autoCandidates, lineCountMax, lineHighlight, canonical ?? undefined));
+    if (showLineCounts && (lineHighlight === 'row' || lineHighlight === 'col')) add(lineCandidateHighlights(cells, autoCandidates, lineCountMax, lineHighlight, canonical ?? undefined));
     return out;
   }, [highlightBoxCandidates, lineHighlight, showLineCounts, lineCountMax, showHint, chain, cells, autoCandidates, boxCandidateCount, canonical]);
 
@@ -889,6 +913,15 @@ export function Grid({ cursor }: { cursor?: number }) {
   // placed digit, or the hold/double-click select-all gesture): its pencil
   // occurrences light up too, wherever the player has actually marked them
   const hlDigit = trackDigits && selectedValues.size === 1 ? [...selectedValues][0] : 0;
+  // with Auto count's highlight on Corner, that digit's right angles,
+  // where an X-Wing, finned or not, or a Skyscraper may stand
+  // (src/state/lineCounts.ts)
+  const corners = React.useMemo(
+    () => showLineCounts && lineHighlight === 'corner' && hlDigit && !hideMarks && (!showHint || chain !== null)
+      ? digitCorners(cells, autoCandidates, hlDigit, canonical ?? undefined)
+      : null,
+    [showLineCounts, lineHighlight, hlDigit, hideMarks, showHint, chain, cells, autoCandidates, canonical]
+  );
   // the option on: entered digits always take the quiet candidate colour
   const focusReview = focusCandidatesOnReview;
   const peerSet = new Set<number>();
@@ -1927,6 +1960,9 @@ export function Grid({ cursor }: { cursor?: number }) {
             <ChainArrows layer="lines" drawing={drawing!} drawn={drawnSet} mask={maskId} />
           </>
         )}
+
+        {/* the tracked digit's right angles, under the digits */}
+        {corners && (!paused || won) && <LineCorners {...corners} digit={autoCandidates ? hlDigit : 0} />}
 
         {/* content (hidden while paused) */}
         {content}

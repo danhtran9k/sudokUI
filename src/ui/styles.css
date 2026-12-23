@@ -10422,3 +10422,9 @@ html:not([lang='en']) .assist-zone:not(.folded) .zone-note {
 :root[data-theme='rose'] .board .line-count rect.line-count-claim,
 :root[data-theme='light'] .board rect.claim-mark,
 :root[data-theme='rose'] .board rect.claim-mark { fill: #d42a78; }
+
+/* the tracked digit's right angles (Grid.tsx LineCorners): a two-place line
+   solid, the side leaving it dashed */
+.board .line-corners line { stroke: var(--accent); stroke-linecap: round; opacity: 0.75; }
+.board .line-corners .line-corner-strong { stroke-width: 4; }
+.board .line-corners .line-corner-weak { stroke-width: 3; stroke-dasharray: 7 8; }
